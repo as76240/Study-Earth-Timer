@@ -1,0 +1,553 @@
+/* ページ全体の基本設定 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ホーム画面全体 */
+body {
+  min-height: 100vh;
+  /* 宇宙の背景に星雲のような光を追加する */
+  background:
+  /* 左上寄りに淡い紫色の星雲 */
+  radial-gradient(
+    ellipse at 20% 30%,
+    rgba(67, 49, 130, 0.22),
+    transparent 35%
+  ),
+
+  /* 右下寄りに淡い青色の星雲 */
+  radial-gradient(
+    ellipse at 80% 65%,
+    rgba(24, 75, 130, 0.18),
+    transparent 40%
+  ),
+
+  /* 宇宙の基本となる背景色 */
+  #050711;
+  color: #FFFFFF;
+  font-family: "Noto Sans JP", sans-serif;
+}
+
+/* ホーム画面の配置 */
+.home-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 30px 20px;
+}
+
+/* アプリのタイトル */
+.app-title {
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+/* アプリの説明 */
+.app-description {
+  color: #A9B0CA;
+  font-size: 14px;
+  margin-bottom: 55px;
+  text-align: center;
+}
+
+/* メニューボタン */
+.menu-button {
+  width: 260px;
+  padding: 17px;
+  margin: 10px;
+  border: 1px solid #8D7BFF;
+  border-radius: 14px;
+  background: #171B35;
+  color: #FFFFFF;
+  font-size: 17px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* ボタンにマウスを乗せたとき */
+.menu-button:hover {
+  background: #8D7BFF;
+  box-shadow: 0 0 20px #8D7BFF;
+}
+
+/* 宇宙の背景を描画するCanvas */
+#space {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ホーム画面を星より手前に表示する */
+.home-screen {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================
+   Study画面
+========================== */
+
+/* Study画面全体 */
+.study-screen {
+  /* 最初は非表示にする */
+  display: none;
+
+  /* 縦方向に並べる */
+  flex-direction: column;
+  align-items: center;
+
+  /* 画面いっぱいに広げる */
+  width: 100%;
+  min-height: 100vh;
+
+  /* 上下左右の余白 */
+  padding: 30px 20px;
+
+  /* 勉強画面専用の背景色 */
+  background: #080b1a;
+
+  /* 星空より前に表示する */
+  position: relative;
+  z-index: 1;
+}
+
+/* 宇宙名の入力欄 */
+#universeName {
+  /* 横幅 */
+  width: 80%;
+  max-width: 300px;
+
+  /* 高さと余白 */
+  padding: 10px;
+  margin-bottom: 20px;
+
+  /* 丸い形にする */
+  border: none;
+  border-radius: 30px;
+
+  /* 文字のデザイン */
+  background: #E5E5E8;
+  color: #111111;
+  font-size: 20px;
+  text-align: center;
+}
+
+/* 操作ボタンを並べる部分 */
+.timer-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+
+  margin-top: 20px;
+}
+
+/* 開始・一時停止・終了ボタン */
+.timer-controls button {
+  width: 75px;
+  height: 75px;
+
+  /* 円形にする */
+  border: none;
+  border-radius: 50%;
+
+  /* 白いボタン */
+  background: #272746;
+  color: #ffffff;
+
+  /* アイコンの大きさ */
+  font-size: 38px;
+
+  /* マウス操作 */
+  cursor: pointer;
+}
+
+/* 教科選択エリア */
+.subject-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+
+  margin-top: 45px;
+}
+
+/* 教科選択メニュー */
+#subjectSelect {
+  padding: 8px;
+  font-size: 18px;
+  background: #E5E5E8;
+  color: #111111;
+  border: none;
+}
+
+/* ランダムボタン */
+#randomButton {
+  padding: 8px 15px;
+  font-size: 18px;
+  background: #E5E5E8;
+  color: #111111;
+  border: none;
+  cursor: pointer;
+}
+
+/* ホームに戻るボタン */
+#backButton {
+  margin-top: 35px;
+  padding: 10px 25px;
+
+  border: 1px solid #8D7BFF;
+  border-radius: 12px;
+
+  background: #171B35;
+  color: #FFFFFF;
+
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* ボタンを押したときの反応 */
+.timer-controls button:active,
+#randomButton:active,
+#backButton:active {
+  transform: scale(0.95);
+}
+
+/* スマートフォン向けの調整 */
+@media (max-width: 400px) {
+  /*宇宙表示エリアの高さ*/
+  .universe-display{
+    height:300px;
+    }
+
+    /*操作ボタンの間隔*/
+    .timer-controls{
+    gap:15px;
+    }
+
+    /*操作ボタンの大きさ*/
+    .timer-controls button{
+    width:65px;
+    height:65px;
+    font-size:32px;    
+    }
+
+    /*教科選択エリアの間隔*/
+    .subject-controls{
+    gap:8px;
+    }
+}
+
+/* 一時停止アイコンの配置 */
+.pause-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+/* 2本の長方形を作る */
+.pause-icon::before,
+.pause-icon::after {
+    content: "";
+    display: block;
+
+    width: 8px;
+    height: 28px;
+
+    background-color: #b9b2e8;
+    border-radius: 2px;
+}
+
+/* 宇宙表示エリア */
+.universe-display {
+    width: 100%;
+    max-width: 500px;
+    height: 350px;
+
+    margin:0 auto;
+
+    position: relative;
+    overflow: hidden;
+    background: transparent;
+}
+
+/* 宇宙のCanvas */
+#universeCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* 宇宙表示エリアを位置指定の基準にする */
+.universe-display {
+    position: relative;
+}
+
+/* 時間表示を左上に配置する */
+.timer-overlay {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    z-index: 10;
+
+    /* 時間表示を控えめにする */
+    font-size: 18px;
+    text-align: left;
+}
+
+/* タイマーの文字 */
+#timer {
+    /* 左上配置に合わせる */
+    position: static;
+
+    /* 文字のデザイン */
+    color: white;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+
+    /* 光の表現 */
+    text-shadow: 0 0 15px rgba(180, 190, 255, 0.8);
+
+    /* 横幅からはみ出さないようにする */
+    white-space: nowrap;
+    margin: 0;
+}
+
+/* ポップアップの背景 */
+.popup {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+/* ポップアップの本体 */
+.popup-content {
+    width: 85%;
+    max-width: 350px;
+    padding: 25px;
+    text-align: center;
+    background: #171B35;
+    border: 1px solid #8D7BFF;
+    border-radius: 15px;
+    color: white;
+}
+
+/* ポップアップ内のボタン */
+.popup-content button {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    background: #272746;
+    border: 1px solid #8D7BFF;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+}
+
+/* 教科選択・ランダムのボタンエリア */
+.subject-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    margin: 20px auto;
+}
+
+/* 教科選択・ランダムの共通デザイン */
+.mode-button {
+    width: 150px;
+    min-height: 55px;
+    padding: 12px 15px;
+
+    background: #171B35;
+    color: white;
+
+    border: 1px solid #8D7BFF;
+    border-radius: 12px;
+
+    font-size: 16px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+/* 選択中のボタン */
+.mode-button.active {
+    border-color: #C4B5FD;
+
+    box-shadow:
+        0 0 8px #8D7BFF,
+        0 0 18px #8D7BFF,
+        0 0 30px rgba(141, 123, 255, 0.5);
+
+    background: #29234F;
+}
+
+/* 教科選択・ランダムボタンの背景色を統一 */
+#subjectButton,
+#randomButton {
+    background-color: #171B35;
+    color: #FFFFFF;
+
+    border: 1px solid #8D7BFF;
+    border-radius: 12px;
+
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+/* 選択中のボタン */
+#subjectButton.active,
+#randomButton.active {
+    background-color: #29234F;
+    border-color: #C4B5FD;
+
+    box-shadow:
+        0 0 8px #8D7BFF,
+        0 0 18px #8D7BFF,
+        0 0 30px rgba(141, 123, 255, 0.5);
+}
+
+/* =========================
+   My Universe画面
+========================= */
+
+.my-universe-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+
+  padding: 30px;
+  overflow-y: auto;
+
+  background: #050713;
+  color: white;
+  text-align: center;
+}
+
+/* 画面タイトル */
+.my-universe-screen h1 {
+  font-size: 32px;
+  margin-bottom: 35px;
+}
+
+/* 宇宙一覧 */
+.universe-list {
+  display: grid;
+
+  /* 画面幅に合わせて列数を調整 */
+  grid-template-columns:
+    repeat(auto-fill, minmax(180px, 1fr));
+
+  gap: 25px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* 宇宙カード */
+.universe-card {
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* 宇宙サムネイル */
+.universe-thumbnail {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #344b91, #10152f 60%, #03040b);
+
+  border: 1px solid #647dff;
+  box-shadow: 0 0 15px #536dff;
+
+  overflow: hidden;
+}
+
+/* サムネイル内のCanvas */
+.universe-thumbnail canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* 宇宙の名前 */
+.universe-card p {
+  color: white;
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+/* カードにマウスを乗せたとき */
+.universe-card:hover {
+  transform: scale(1.05);
+}
+
+/* =========================
+   宇宙の詳細画面
+========================= */
+
+.universe-detail-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+
+  background: #03040b;
+  color: white;
+
+  text-align: center;
+  padding: 20px;
+}
+
+/* 詳細画面の宇宙 */
+#detailUniverseCanvas {
+  display: block;
+
+  width: min(80vw, 650px);
+  height: min(80vw, 650px);
+
+  max-height: 65vh;
+  margin: 20px auto;
+
+  border-radius: 50%;
+}
+
+/* =========================
+   統計ポップアップ
+========================= */
+
+#universeStatsPopup {
+  z-index: 100;
+  color: white;
+  padding: 25px;
+
+  background: #151a35;
+  border: 1px solid #647dff;
+  border-radius: 15px;
+
+  min-width: 280px;
+  max-width: 90vw;
+}

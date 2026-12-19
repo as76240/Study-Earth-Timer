@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <!-- 日本語を正しく表示するための設定 -->
+  <meta charset="UTF-8">
+
+  <!-- スマートフォンでも画面幅を合わせる設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- ブラウザのタブに表示する名前 -->
+  <title>Study Earth Timer</title>
+
+  <!-- CSSファイルを読み込む -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- 星を描画するためのCanvas -->
+  <canvas id="space"></canvas>
+
+  <!-- アプリ全体を囲む領域 -->
+  <main class="home-screen">
+
+    <!-- アプリのタイトル -->
+    <h1 class="app-title">Study Earth Timer</h1>
+
+    <!-- アプリの説明 -->
+    <p class="app-description">
+      Study and create your own universe.
+    </p>
+
+    <!-- 勉強画面へ進むボタン -->
+    <button class="menu-button" id="studyButton">
+      Study
+    </button>
+
+    <!-- 自分の宇宙を見るボタン -->
+    <button class="menu-button" id="universeButton">
+      My Universe
+    </button>
+
+  </main>
+
+  <!-- Study選択ポップアップ -->
+  <div id="studyMenuPopup" class="popup">
+    <div class="popup-content">
+
+        <p>どちらから始めますか？</p>
+
+        <!-- 新しく勉強を始める -->
+        <button id="newButton">New</button>
+
+        <!-- 前回の続きから始める -->
+        <button id="continueButton">Continue</button>
+
+        <!-- 選択をやめる -->
+        <button id="studyMenuCancelButton">Cancel</button>
+
+    </div>
+  </div>
+
+  <!--勉強画面-->
+  <section class="study-screen" id="studyScreen">
+    <!--宇宙の名前を入力する欄-->
+    <input
+        type = "text"
+        id = "universeName"
+        placeholder = "宇宙名入力"
+        >
+
+    <!--宇宙とタイマー表示-->
+    <div class="universe-display">
+        <!--勉強中に宇宙を描くcanvas-->
+        <canvas id="universeCanvas"></canvas>
+        <!--タイマーを宇宙の中央に重ねる-->
+        <div class="timer-overlay">
+            <p id="timer">00:00:00</p>
+        </div>
+
+    </div>
+    
+    <!--タイマー操作ボタン-->
+    <div class="timer-controls">
+        <!--勉強開始ボタン-->
+        <button id="startButton" aria-label="開始">▶</button>
+        <!--一時停止ボタン-->
+        <button id="pauseButton" aria-label="一時停止">
+            <span class="pause-icon"></span>
+        </button>
+        <!--終了ボタン-->
+        <button id="stopButton" aria-label="終了">✕</button>
+    </div>
+
+     
+    <!-- 教科・モード選択エリア -->
+    <div class="subject-controls">
+
+    <!-- 教科選択ボタン -->
+    <button
+        id="subjectButton"
+        class="mode-button"
+        type="button"
+      >
+        教科選択
+    </button>
+
+    <!-- ランダム選択ボタン -->
+      <button
+        id="randomButton"
+        class="mode-button"
+        type="button"
+      >
+        ランダム
+      </button>
+
+    </div>
+
+    <!-- 教科一覧のポップアップ -->
+    <div id="subjectPopup" class="popup">
+      <div class="popup-content">
+
+        <p>教科を選択してください</p>
+
+        <button class="subject-option" data-subject="国語">国語</button>
+        <button class="subject-option" data-subject="数学">数学</button>
+        <button class="subject-option" data-subject="英語">英語</button>
+        <button class="subject-option" data-subject="理科">理科</button>
+        <button class="subject-option" data-subject="社会">社会</button>
+        <button class="subject-option" data-subject="その他">その他</button>
+
+        <button id="subjectCancelButton">キャンセル</button>
+
+      </div>
+    </div>
+
+
+    <!--ホームに戻るボタン-->
+    <button id="backButton">ホームに戻る</button>
+
+    <!-- 終了確認ポップアップ -->
+    <div id="confirmPopup" class="popup">
+    <div class="popup-content">
+        <p>勉強記録を保存して終了しますか？</p>
+
+        <button id="saveEndButton">保存して終了</button>
+        <button id="noSaveButton">保存せずに終了</button>
+        <button id="cancelButton">キャンセル</button>
+    </div>
+    </div>
+
+  </section>
+
+</body>
+<!-- My Universe画面 -->
+<div id="myUniverseScreen" class="my-universe-screen">
+
+  <!-- 画面タイトル -->
+  <h1>My Universe</h1>
+
+  <!-- 保存した宇宙を表示する場所 -->
+  <div id="universeList" class="universe-list">
+  </div>
+
+  <!-- ホームに戻るボタン -->
+  <button id="universeBackButton">
+    戻る
+  </button>
+
+</div>
+
+
+<!-- 宇宙の詳細画面 -->
+<div id="universeDetailScreen" class="universe-detail-screen">
+
+  <!-- 選択した宇宙の名前 -->
+  <h1 id="detailUniverseName"></h1>
+
+  <!-- 宇宙を表示するCanvas -->
+  <canvas id="detailUniverseCanvas"></canvas>
+
+  <!--選択した宇宙を削除するボタン-->
+  <button id="deleteUniverseButton">
+    この宇宙を削除
+  </button>
+
+  <!-- 一覧に戻るボタン -->
+  <button id="detailBackButton">
+    戻る
+  </button>
+
+</div>
+
+<!--JavaScriptはすべてのHTMLより後に読み込む-->
+<script src="script.js"></script>
+
+</body>
+</html>
