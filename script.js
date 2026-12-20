@@ -15,7 +15,6 @@ const homeScreen = document.querySelector(".home-screen");
 const studyScreen = document.getElementById("studyScreen");
 const studyButton = document.getElementById("studyButton");
 const myUniverseButton = document.getElementById("universeButton");
-const backButton = document.getElementById("backButton");
 
 // Study選択ポップアップ
 const studyMenuPopup = document.getElementById("studyMenuPopup");
@@ -1285,16 +1284,6 @@ if (continueButton) {
 
     // 宇宙のアニメーションを開始
     startUniverseAnimation();
-  });
-}
-
-// ホームに戻る
-if (backButton) {
-  backButton.addEventListener("click", () => {
-    //終了確認ポップアップ
-    if (confirmPopup) {
-        confirmPopup.style.display = "flex";
-    }
   });
 }
 

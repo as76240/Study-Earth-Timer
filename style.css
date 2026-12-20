@@ -202,25 +202,9 @@ body {
   cursor: pointer;
 }
 
-/* ホームに戻るボタン */
-#backButton {
-  margin-top: 35px;
-  padding: 10px 25px;
-
-  border: 1px solid #8D7BFF;
-  border-radius: 12px;
-
-  background: #171B35;
-  color: #FFFFFF;
-
-  font-size: 16px;
-  cursor: pointer;
-}
-
 /* ボタンを押したときの反応 */
 .timer-controls button:active,
-#randomButton:active,
-#backButton:active {
+#randomButton:active{
   transform: scale(0.95);
 }
 
