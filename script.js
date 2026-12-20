@@ -1552,6 +1552,12 @@ function displayUniverses() {
 
     thumbnail.className = "universe-thumbnail";
 
+    //宇宙を描くCanvas作成
+    const thumbnailCanvas = document.createElement("canvas");
+
+    //Canvasをサムネイルに追加
+    thumbnail.appendChild(thumbnailCanvas);
+
     // 名前を表示
     const name = document.createElement("p");
 
@@ -1564,6 +1570,9 @@ function displayUniverses() {
 
     // カードを一覧に追加
     universeList.appendChild(card);
+
+    //保存された宇宙をサムネイルに描く
+    drawSavedUniverse(universe,thumbnailCanvas);
 
     // カードを押すと詳細画面へ
     card.addEventListener("click", () => {
@@ -1646,28 +1655,55 @@ function openUniverseDetail(universe) {
 // ===================================
 // 保存した宇宙を描画
 // ===================================
-
+// 保存した宇宙を描画する
 function drawSavedUniverse(universe) {
 
+  // 詳細画面のCanvasを取得
   const canvas = detailUniverseCanvas;
-
   const ctx = canvas.getContext("2d");
 
-  // Canvasのサイズを設定
+  // Canvasの表示サイズを設定
   canvas.width = 650;
   canvas.height = 650;
+
+  // 保存した宇宙データを取得
+  const data = universe.universeData || {};
+
+  // 保存時のCanvasサイズを取得
+  const sourceWidth = data.canvasWidth || 650;
+  const sourceHeight = data.canvasHeight || 650;
+
+  // 元の宇宙全体が650×650に収まる倍率を計算
+  const scale = Math.min(
+    650 / sourceWidth,
+    650 / sourceHeight
+  );
+
+  // 宇宙を中央に配置するための余白を計算
+  const offsetX = (650 - sourceWidth * scale) / 2;
+  const offsetY = (650 - sourceHeight * scale) / 2;
 
   // 背景を描画
   ctx.fillStyle = "#03040b";
   ctx.fillRect(0, 0, 650, 650);
 
-  const data = universe.universeData || {};
+  // 元の宇宙の座標に合わせて描画する
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+
+  //星の光の設定
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = star.color || "white";
+
+  //光が影響しないように
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
 
   // 星を描画
   (data.stars || []).forEach(star => {
 
     ctx.beginPath();
-
     ctx.arc(
       star.x,
       star.y,
@@ -1677,30 +1713,18 @@ function drawSavedUniverse(universe) {
     );
 
     ctx.fillStyle = star.color || "white";
-
     ctx.fill();
   });
 
   // 惑星を描画
   (data.planets || []).forEach(planet => {
-
-    ctx.beginPath();
-
-    ctx.arc(
-      planet.x,
-      planet.y,
-      planet.size || 10,
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fillStyle = planet.color || "#647dff";
-
-    ctx.fill();
-  });
+    drawRealisticPlanet(planet,ctx);
+  })
 
   // 星雲を描画
   (data.nebulae || []).forEach(nebula => {
+
+    const radius = nebula.radius || 50;
 
     const gradient = ctx.createRadialGradient(
       nebula.x,
@@ -1708,7 +1732,7 @@ function drawSavedUniverse(universe) {
       0,
       nebula.x,
       nebula.y,
-      nebula.size || 50
+      radius
     );
 
     gradient.addColorStop(
@@ -1719,20 +1743,19 @@ function drawSavedUniverse(universe) {
     gradient.addColorStop(1, "transparent");
 
     ctx.fillStyle = gradient;
-
     ctx.beginPath();
-
     ctx.arc(
       nebula.x,
       nebula.y,
-      nebula.size || 50,
+      radius,
       0,
       Math.PI * 2
     );
-
     ctx.fill();
   });
 
+  // 描画設定を元に戻す
+  ctx.restore();
 }
 
 // ===================================
