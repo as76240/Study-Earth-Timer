@@ -459,8 +459,8 @@ body {
 /* 宇宙サムネイル */
 .universe-thumbnail {
   width: 100%;
-  aspect-ratio: 1 / 1;
 
+  /*縦横比はJavaScriptで設定*/
   border-radius: 12px;
 
   background: #03040b;

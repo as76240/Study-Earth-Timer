@@ -149,6 +149,27 @@
   </section>
 
 </body>
+
+<!-- 惑星の拡大表示ポップアップ -->
+<div id="planetDetailPopup" class="popup" style="display: none;">
+    <div class="popup-content planet-detail-content">
+
+      <!-- 拡大した惑星を表示するCanvas -->
+      <canvas
+        id="planetDetailCanvas"
+        width="420"
+        height="320"
+        style="width: 100%; max-width: 420px; height: auto;"
+      ></canvas>
+
+      <!-- 拡大表示を閉じるボタン -->
+      <button id="closePlanetDetailButton" class="mode-button">
+        戻る
+      </button>
+
+    </div>
+</div>
+
 <!-- My Universe画面 -->
 <div id="myUniverseScreen" class="my-universe-screen">
 
@@ -160,7 +181,7 @@
   </div>
 
   <!-- ホームに戻るボタン -->
-  <button id="universeBackButton">
+  <button id="universeBackButton" class="mode-button">
     戻る
   </button>
 
@@ -177,15 +198,35 @@
   <canvas id="detailUniverseCanvas"></canvas>
 
   <!--選択した宇宙を削除するボタン-->
-  <button id="deleteUniverseButton">
+  <button id="deleteUniverseButton" class="mode-button">
     この宇宙を削除
   </button>
 
   <!-- 一覧に戻るボタン -->
-  <button id="detailBackButton">
+  <button id="detailBackButton" class="mode-button">
     戻る
   </button>
 
+</div>
+
+<!-- 惑星の拡大表示ポップアップ -->
+<div id="planetDetailPopup" class="popup" style="display: none;">
+    <div class="popup-content planet-detail-content">
+
+        <!-- 拡大した惑星を表示するCanvas -->
+        <canvas
+            id="planetDetailCanvas"
+            width="420"
+            height="320"
+            style="width: 100%; max-width: 420px; height: auto;"
+        ></canvas>
+
+        <!-- ポップアップを閉じるボタン -->
+        <button id="closePlanetDetailButton" class="mode-button">
+            戻る
+        </button>
+
+    </div>
 </div>
 
 <!--JavaScriptはすべてのHTMLより後に読み込む-->

@@ -10,6 +10,17 @@ const homeCtx = homeCanvas ? homeCanvas.getContext("2d") : null;
 const universeCanvas = document.getElementById("universeCanvas");
 const universeCtx = universeCanvas ? universeCanvas.getContext("2d") : null;
 
+//==============
+//惑星の拡大表示
+//==============
+//惑星の拡大表示ポップアップ
+const planetDetailPopup = document.getElementById("planetDetailPopup");
+//拡大した惑星を描く
+const planetDetailCanvas = document.getElementById("planetDetailCanvas");
+const planetDetailCtx = planetDetailCanvas ? planetDetailCanvas.getContext("2d") : null;
+//拡大表示を閉じる
+const closePlanetDetailButton = document.getElementById("closePlanetDetailButton");
+
 // 画面切り替えに使うHTML要素
 const homeScreen = document.querySelector(".home-screen");
 const studyScreen = document.getElementById("studyScreen");
@@ -140,6 +151,17 @@ let universeStars = [];
 
 // 惑星の情報を保存する配列
 let universePlanets = [];
+
+// 惑星の表面模様を一度だけ生成して保存する
+const planetTextureCache = new Map();
+
+//ガス惑星用
+const gasCloudOverlay = new Image();
+gasCloudOverlay.src = "images/planets/gas/gas-cloud-overlay.png";
+//画像読み込み成功
+gasCloudOverlay.onload = () => {console.log("ガス画像読み込み成功");};
+//画像読み込み失敗
+gasCloudOverlay.onerror = () => {console.error("ガス画像読み込み失敗");};
 
 // 星雲の情報を保存する配列
 let universeNebulae = [];
@@ -397,6 +419,12 @@ function createUniversePlanet() {
         
         //惑星の色
         color: planetColor,
+
+        //惑星の種類をランダムにする
+        type: randomItem(["gas","rocky","ice"]),
+
+        //表面模様を識別するための番号
+        textureSeed: Math.floor(Math.random() * 1000000000),
         
         //軌道の大きさ
         orbitScale: orbitScale,
@@ -405,7 +433,7 @@ function createUniversePlanet() {
         orbitAngle: Math.random() * Math.PI * 2,
         
         //公転の速さ
-        orbitSpeed: randomBetween(0.00000008,0.00000016),
+        orbitSpeed: randomBetween(0.000015,0.00003),
         
         //公転開始時刻
         orbitStartTime: Date.now(),
@@ -492,11 +520,140 @@ function updateUniverseGrowth(totalStudyTime) {
   universeBackgroundAlpha = Math.min(totalStudyTime / MAX_STUDY_TIME, 1);
 }
 
+// ===================================
+// 惑星の表面模様を生成する
+// ===================================
+
+function createPlanetTexture(planet) {
+
+    // すでに模様が作られていれば再利用する
+    if (planetTextureCache.has(planet.textureSeed)) {
+        return planetTextureCache.get(planet.textureSeed);
+    }
+
+    // 表面模様を描くためのCanvasを作る
+    const textureCanvas = document.createElement("canvas");
+    textureCanvas.width = 512;
+    textureCanvas.height = 256;
+
+    const textureCtx = textureCanvas.getContext("2d");
+
+    // 惑星ごとに異なる乱数を使う
+    let seed = planet.textureSeed;
+
+    function seededRandom() {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280;
+    }
+
+    // 惑星の基本色を塗る
+    textureCtx.fillStyle = planet.color;
+    textureCtx.fillRect(0, 0, 512, 256);
+
+    // -------------------------------
+    // ガス惑星：雲の縞模様
+    // -------------------------------
+    if (planet.type === "gas") {
+
+        for (let i = 0; i < 32; i++) {
+
+            const y = seededRandom() * 256;
+            const height = 3 + seededRandom() * 13;
+
+            textureCtx.fillStyle =
+                seededRandom() > 0.5
+                ? "rgba(255,255,255,0.22)"
+                : "rgba(10,15,35,0.22)";
+
+            textureCtx.fillRect(0, y, 512, height);
+        }
+
+        // 雲の細かな模様を加える
+        for (let i = 0; i < 180; i++) {
+
+            const x = seededRandom() * 512;
+            const y = seededRandom() * 256;
+
+            textureCtx.fillStyle = "rgba(255,255,255,0.12)";
+            textureCtx.beginPath();
+            textureCtx.ellipse(
+                x, y,
+                4 + seededRandom() * 18,
+                1 + seededRandom() * 4,
+                0, 0, Math.PI * 2
+            );
+            textureCtx.fill();
+        }
+    }
+
+    // -------------------------------
+    // 岩石惑星：クレーター模様
+    // -------------------------------
+    if (planet.type === "rocky") {
+
+        for (let i = 0; i < 100; i++) {
+
+            const x = seededRandom() * 512;
+            const y = seededRandom() * 256;
+            const radius = 2 + seededRandom() * 13;
+
+            // クレーターの暗い部分
+            textureCtx.fillStyle = "rgba(10,15,30,0.22)";
+            textureCtx.beginPath();
+            textureCtx.arc(x, y, radius, 0, Math.PI * 2);
+            textureCtx.fill();
+
+            // クレーターの光が当たる縁
+            textureCtx.strokeStyle = "rgba(255,255,255,0.2)";
+            textureCtx.lineWidth = 1.5;
+            textureCtx.beginPath();
+            textureCtx.arc(
+                x - radius * 0.15,
+                y - radius * 0.15,
+                radius * 0.8,
+                Math.PI, Math.PI * 1.8
+            );
+            textureCtx.stroke();
+        }
+    }
+
+    // -------------------------------
+    // 氷惑星：青白い氷の筋模様
+    // -------------------------------
+    if (planet.type === "ice") {
+
+        for (let i = 0; i < 90; i++) {
+
+            const x = seededRandom() * 512;
+            const y = seededRandom() * 256;
+
+            textureCtx.strokeStyle =
+                "rgba(220,245,255,0.2)";
+
+            textureCtx.lineWidth = 1 + seededRandom() * 4;
+
+            textureCtx.beginPath();
+            textureCtx.moveTo(x, y);
+
+            textureCtx.bezierCurveTo(
+                x + 20, y - 15,
+                x + 35, y + 20,
+                x + 65, y + 5
+            );
+
+            textureCtx.stroke();
+        }
+    }
+
+    // 作った模様を保存する
+    planetTextureCache.set(planet.textureSeed, textureCanvas);
+
+    return textureCanvas;
+}
 
 // ===================================
 // リアルな惑星を描く関数
 // ===================================
-
 function drawRealisticPlanet(planet,ctx = universeCtx) {
     const x = planet.x;
     const y = planet.y;
@@ -550,6 +707,49 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.clip();
+
+    //惑星の種類にあった表面模様
+    const texture = createPlanetTexture(planet);
+
+    //球体の内側に表面模様を描く
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(
+        texture,
+        x - r,
+        y - r,
+        r * 2,
+        r * 2
+    );
+
+    //透明度をもとに戻す
+    ctx.globalAlpha = 1;
+
+    //ガス惑星
+    if (
+        planet.type === "gas" &&
+        gasCloudOverlay.complete &&
+        gasCloudOverlay.naturalWidth >0
+    ){
+        //画像の透明度設定
+        ctx.globalAlpha = 0.65;
+
+        //円形に合わせて画像を重ねる
+        const imageSize = Math.min(
+            gasCloudOverlay.naturalWidth,gasCloudOverlay.naturalHeight
+        );
+        //中央部分を切り取る
+        const cropX = (gasCloudOverlay.naturalWidth - imageSize) / 2;
+        const cropY = (gasCloudOverlay.naturalHeight - imageSize) / 2;
+        ctx.globalAlpha = 0.8;
+        ctx.drawImage(gasCloudOverlay,
+            cropX,cropY,
+            imageSize,imageSize,
+            x - r,y - r,
+            r * 2,r * 2
+        );
+        //透明度を元に
+        ctx.globalAlpha = 1;
+    }
 
     // マーブル模様がある惑星
     if (planet.marble) {
@@ -663,191 +863,486 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
     ctx.restore();
 }
 
-
-// 勉強中の宇宙を描く
+// ===================================
+// 勉強画面の宇宙を描画する
+// ===================================
 function drawUniverse() {
-  if (!universeCtx || !universeCanvas) return;
+    if (!universeCtx || !universeCanvas) return;
 
-  const width = universeCanvas.width;
-  const height = universeCanvas.height;
+    const ctx = universeCtx;
+    const width = universeCanvas.width;
+    const height = universeCanvas.height;
 
-  // 前の描画を消す
-  universeCtx.clearRect(0, 0, width, height);
+    // Canvas全体を消去する
+    ctx.clearRect(0, 0, width, height);
 
-  // 勉強時間に応じて背景に淡い色を加える
-  const glowAlpha = universeBackgroundAlpha * 0.16;
-  const backgroundGlow = universeCtx.createRadialGradient(
-    width * 0.5, height * 0.5, 0,
-    width * 0.5, height * 0.5, Math.max(width, height) * 0.7
+    // 宇宙の背景色を描く
+    ctx.fillStyle = "#03040b";
+    ctx.fillRect(0, 0, width, height);
+
+    // 勉強時間に応じて背景の光を強くする
+    const glow = ctx.createRadialGradient(
+        width / 2, height / 2, 0,
+        width / 2, height / 2, Math.max(width, height) * 0.7
+    );
+
+    glow.addColorStop(
+        0,
+        `rgba(70, 75, 150, ${universeBackgroundAlpha * 0.16})`
+    );
+    glow.addColorStop(1, "rgba(5, 7, 17, 0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    // 星雲を描く
+    universeNebulae.forEach(nebula => {
+        const gradient = ctx.createRadialGradient(
+            nebula.x, nebula.y, 0,
+            nebula.x, nebula.y, nebula.radius
+        );
+
+        gradient.addColorStop(0, nebula.color);
+        gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(nebula.x, nebula.y, nebula.radius, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 星を点滅させながら描く
+    universeStars.forEach(star => {
+        star.alpha += star.twinkleSpeed * star.direction;
+
+        if (star.alpha >= 1) {
+            star.alpha = 1;
+            star.direction = -1;
+        }
+
+        if (star.alpha <= 0.2) {
+            star.alpha = 0.2;
+            star.direction = 1;
+        }
+
+        ctx.globalAlpha = star.alpha;
+        ctx.fillStyle = star.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = star.color;
+
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 星の描画設定を元に戻す
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+
+    // 惑星の軌道を描く
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const baseSize = Math.min(width, height);
+    const orbitRotation = -0.60;
+
+    universePlanets.forEach(planet => {
+        // 最初の惑星には軌道を描かない
+        if (planet.orbitScale <= 0) return;
+
+        const orbitX = Math.min(
+            baseSize * planet.orbitScale,
+            width * 0.43
+        );
+
+        const orbitY = Math.min(orbitX * 0.62, height * 0.38);
+
+        // 惑星の公転位置を計算する
+        const angle =
+            planet.orbitAngle +
+            (Date.now() - planet.orbitStartTime) * planet.orbitSpeed;
+
+        const localX = Math.cos(angle) * orbitX;
+        const localY = Math.sin(angle) * orbitY;
+
+        planet.x =
+            centerX +
+            localX * Math.cos(orbitRotation) -
+            localY * Math.sin(orbitRotation);
+
+        planet.y =
+            centerY +
+            localX * Math.sin(orbitRotation) +
+            localY * Math.cos(orbitRotation);
+
+        // 楕円の軌道を描く
+        ctx.beginPath();
+        ctx.ellipse(
+            centerX,
+            centerY,
+            orbitX,
+            orbitY,
+            orbitRotation,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.strokeStyle = "rgba(170, 190, 255, 0.28)";
+        ctx.lineWidth = 1.3;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = "rgba(140, 160, 255, 0.40)";
+        ctx.stroke();
+    });
+
+    // 軌道の光をリセットする
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+
+    // 惑星を描く
+    universePlanets.forEach(planet => {
+        drawRealisticPlanet(planet, ctx);
+    });
+
+    // 流れ星を動かしながら描く
+    universeShootingStars.forEach((star, index) => {
+        const oldX = star.x;
+        const oldY = star.y;
+
+        star.x += star.speed;
+        star.y += star.speed * 0.5;
+        star.alpha -= 0.012;
+
+        ctx.globalAlpha = Math.max(star.alpha, 0);
+        ctx.strokeStyle = "#D8E5FF";
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#A9C9FF";
+
+        ctx.beginPath();
+        ctx.moveTo(oldX, oldY);
+        ctx.lineTo(
+            star.x - star.length,
+            star.y - star.length * 0.5
+        );
+        ctx.stroke();
+
+        // 消えた流れ星を配列から削除する
+        if (star.alpha <= 0) {
+            universeShootingStars.splice(index, 1);
+        }
+    });
+
+    // 描画設定を初期状態に戻す
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+}
+
+// ===================================
+// 惑星をクリックして拡大表示する
+// ===================================
+
+// 拡大表示する惑星を描く
+function showPlanetDetail(planet) {
+    if (!planetDetailPopup || !planetDetailCtx) return;
+
+    const ctx = planetDetailCtx;
+    const width = planetDetailCanvas.width;
+    const height = planetDetailCanvas.height;
+
+    // 背景を宇宙らしい暗い色にする
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "#03040b";
+    ctx.fillRect(0, 0, width, height);
+
+    // 背景に小さな星を散らす
+    for (let i = 0; i < 70; i++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+
+        ctx.fillStyle = "rgba(220, 230, 255, 0.65)";
+        ctx.beginPath();
+        ctx.arc(x, y, Math.random() * 1.2 + 0.3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 拡大表示用に惑星の位置と大きさを変更する
+    const enlargedPlanet = {
+        ...planet,
+        x: width / 2,
+        y: height / 2,
+        radius: 105
+    };
+
+    // 既存のリアルな惑星描画関数を使って描く
+    drawRealisticPlanet(enlargedPlanet, ctx);
+
+    // ポップアップを表示する
+    planetDetailPopup.style.display = "flex";
+}
+
+// 宇宙画面でクリックされた場所を調べる
+const universeDisplay = document.querySelector(".universe-display");
+
+if (universeDisplay && universeCanvas) {
+    universeDisplay.addEventListener("click", (event) => {
+        // Canvas上のクリック位置を取得する
+        const rect = universeCanvas.getBoundingClientRect();
+
+        // CSS上の大きさとCanvas内部の大きさの差を補正する
+        const scaleX = universeCanvas.width / rect.width;
+        const scaleY = universeCanvas.height / rect.height;
+
+        const clickX = (event.clientX - rect.left) * scaleX;
+        const clickY = (event.clientY - rect.top) * scaleY;
+
+        // クリック位置に惑星があるか調べる
+        const clickedPlanet = [...universePlanets].reverse().find(planet => {
+            const distance = Math.hypot(
+                clickX - planet.x,
+                clickY - planet.y
+            );
+
+            // 小さな惑星も押しやすいように判定範囲を広げる
+            const hitRadius = Math.max(planet.radius * 1.8, 20);
+
+            return distance <= hitRadius;
+        });
+
+        // 惑星が見つかったら拡大表示する
+        if (clickedPlanet) {
+            showPlanetDetail(clickedPlanet);
+        }
+    });
+}
+
+// 戻るボタンで拡大表示を閉じる
+if (closePlanetDetailButton && planetDetailPopup) {
+    closePlanetDetailButton.addEventListener("click", () => {
+        planetDetailPopup.style.display = "none";
+    });
+}
+
+// 保存した宇宙を描画する
+function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
+
+  // 保存した宇宙データを取得
+  const data = universe.universeData || {};
+
+  // 保存時のCanvasサイズを取得
+  const sourceWidth = data.canvasWidth || 650;
+  const sourceHeight = data.canvasHeight || 650;
+
+  // 元の宇宙と同じサイズの一時Canvasを作成
+  const renderCanvas = document.createElement("canvas");
+  renderCanvas.width = sourceWidth;
+  renderCanvas.height = sourceHeight;
+
+  const ctx = renderCanvas.getContext("2d");
+
+  // 背景を描画
+  const glowAlpha = (data.backgroundAlpha || 0) * 0.16;
+
+  const backgroundGlow = ctx.createRadialGradient(
+    sourceWidth * 0.5,
+    sourceHeight * 0.5,
+    0,
+    sourceWidth * 0.5,
+    sourceHeight * 0.5,
+    Math.max(sourceWidth, sourceHeight) * 0.7
   );
+
   backgroundGlow.addColorStop(0, `rgba(70, 75, 150, ${glowAlpha})`);
   backgroundGlow.addColorStop(1, "rgba(5, 7, 17, 0)");
 
-  universeCtx.fillStyle = backgroundGlow;
-  universeCtx.fillRect(0, 0, width, height);
+  ctx.fillStyle = backgroundGlow;
+  ctx.fillRect(0, 0, sourceWidth, sourceHeight);
 
-  // 星雲を星より先に描く
-  universeNebulae.forEach(nebula => {
-    const gradient = universeCtx.createRadialGradient(
+  // 星雲を描画
+  (data.nebulae || []).forEach(nebula => {
+
+    const gradient = ctx.createRadialGradient(
       nebula.x, nebula.y, 0,
       nebula.x, nebula.y, nebula.radius
     );
+
     gradient.addColorStop(0, nebula.color);
     gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 
-    universeCtx.fillStyle = gradient;
-    universeCtx.beginPath();
-    universeCtx.arc(nebula.x, nebula.y, nebula.radius, 0, Math.PI * 2);
-    universeCtx.fill();
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(nebula.x, nebula.y, nebula.radius, 0, Math.PI * 2);
+    ctx.fill();
   });
 
-  // 星を描いて点滅させる
-  universeStars.forEach(star => {
-    star.alpha += star.twinkleSpeed * star.direction;
+  // 星を描画
+  (data.stars || []).forEach(star => {
 
-    if (star.alpha >= 1) {
-      star.alpha = 1;
-      star.direction = -1;
-    }
+    ctx.globalAlpha = star.alpha ?? 1;
+    ctx.fillStyle = star.color;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = star.color;
 
-    if (star.alpha <= 0.2) {
-      star.alpha = 0.2;
-      star.direction = 1;
-    }
-
-    universeCtx.globalAlpha = star.alpha;
-    universeCtx.fillStyle = star.color;
-    universeCtx.shadowBlur = 8;
-    universeCtx.shadowColor = star.color;
-    universeCtx.beginPath();
-    universeCtx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
-    universeCtx.fill();
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+    ctx.fill();
   });
 
-  //星の透明度リセット
-  universeCtx.globalAlpha = 1;
-  universeCtx.shadowBlur = 0;
-  universeCtx.shadowColor = "transoarent";
+  // 星の描画設定をリセット
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
 
-  // 惑星の軌道を描いて、惑星の位置を計算する
-  universePlanets.forEach((planet, index) => {
+  // 惑星の軌道を描画
+  const planets = data.planets || [];
 
-    // 画面の中央を軌道の中心にする
-    const centerX = width / 2;
-    const centerY = height / 2;
+  planets.forEach((planet, index) => {
 
-    // 第1惑星は画面のど真ん中に配置する
-    if (index === 0) {
-        planet.x = centerX;
-        planet.y = centerY;
+    // 最初の惑星には軌道を描かない
+    if (index === 0) return;
 
-        // 第1惑星には軌道を描かない
-        return;
-    }
+    // 勉強画面と同じ軌道サイズを計算
+    const baseSize = Math.min(sourceWidth, sourceHeight);
 
-    // 画面サイズに合わせて軌道の大きさを決める
-    const baseSize = Math.min(width, height);
-
-    // 古い保存データに軌道情報がない場合の補完
-    if (
-        typeof planet.orbitScale !== "number" ||
-        typeof planet.orbitAngle !== "number" ||
-        typeof planet.orbitSpeed !== "number" ||
-        typeof planet.orbitStartTime !== "number"
-    ) {
-          planet.orbitScale = 0.20 + (index - 1) * 0.075;
-          planet.orbitAngle = Math.random() * Math.PI * 2;
-          planet.orbitSpeed = randomBetween(0.00000008, 0.00000016);
-          planet.orbitStartTime = Date.now();
-      }
-
-    // 楕円形の軌道の大きさ
     const orbitX = Math.min(
-        baseSize * (0.20 + (index - 1) * 0.075),
-        width * 0.43
+      baseSize * (0.20 + (index - 1) * 0.075),
+      sourceWidth * 0.43
     );
 
     const orbitY = Math.min(
-          orbitX * 0.62,
-          height * 0.38
+      orbitX * 0.62,
+      sourceHeight * 0.38
     );
 
     // 軌道の傾き
     const orbitRotation = -0.60;
 
-    // 時間に合わせて惑星をゆっくり公転させる
-    const angle = planet.orbitAngle +
-        (Date.now() - planet.orbitStartTime) * planet.orbitSpeed;
+    // 画面中央を軌道の中心にする
+    const centerX = sourceWidth / 2;
+    const centerY = sourceHeight / 2;
 
-    // 楕円軌道上の位置を計算する
-    const localX = Math.cos(angle) * orbitX;
-    const localY = Math.sin(angle) * orbitY;
-
-     planet.x = centerX
-        + localX * Math.cos(orbitRotation)
-        - localY * Math.sin(orbitRotation);
-
-    planet.y = centerY
-        + localX * Math.sin(orbitRotation)
-        + localY * Math.cos(orbitRotation);
-
-    // 軌道を描く
-    universeCtx.beginPath();
-
-    universeCtx.ellipse(
-        centerX,
-        centerY,
-        orbitX,
-        orbitY,
-        orbitRotation,
-        0,
-        Math.PI * 2
+    // 楕円軌道を描画
+    ctx.beginPath();
+    ctx.ellipse(
+      centerX,
+      centerY,
+      orbitX,
+      orbitY,
+      orbitRotation,
+      0,
+      Math.PI * 2
     );
 
-    universeCtx.strokeStyle = "rgba(170,190,255,0.28)";
-    universeCtx.lineWidth = 1.3;
-    universeCtx.shadowBlur = 8;
-    universeCtx.shadowColor = "rgba(140,160,255,0.40)";
-    universeCtx.stroke();
+    ctx.strokeStyle = "rgba(170,190,255,0.28)";
+    ctx.lineWidth = 1.3;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = "rgba(140,160,255,0.40)";
+    ctx.stroke();
   });
 
-  // 軌道を描いた後は光の設定を戻す
-  universeCtx.shadowBlur = 0;
-  universeCtx.shadowColor = "transparent";
+  // 軌道の光をリセット
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
 
-  //惑星をリアルな球体として描く
-  universePlanets.forEach(planet => {
-    drawRealisticPlanet(planet,universeCtx);
+  // 惑星をリアルに描画
+  planets.forEach(planet => {
+    drawRealisticPlanet(planet, ctx);
   });
 
-  // 流れ星を描く
-  universeShootingStars.forEach((star, index) => {
-    const oldX = star.x;
-    const oldY = star.y;
+  // 保存されている流れ星を描画
+  (data.shootingStars || []).forEach(star => {
 
-    star.x += star.speed;
-    star.y += star.speed * 0.5;
-    star.alpha -= 0.012;
+    ctx.globalAlpha = Math.max(star.alpha, 0);
+    ctx.strokeStyle = "#D8E5FF";
+    ctx.lineWidth = 2;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = "#A9C9FF";
 
-    universeCtx.globalAlpha = Math.max(star.alpha, 0);
-    universeCtx.strokeStyle = "#D8E5FF";
-    universeCtx.lineWidth = 2;
-    universeCtx.shadowBlur = 12;
-    universeCtx.shadowColor = "#A9C9FF";
-    universeCtx.beginPath();
-    universeCtx.moveTo(oldX, oldY);
-    universeCtx.lineTo(star.x - star.length, star.y - star.length * 0.5);
-    universeCtx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(star.x, star.y);
+    ctx.lineTo(
+      star.x - star.length,
+      star.y - star.length * 0.5
+    );
+    ctx.stroke();
+  });
 
-    if (star.alpha <= 0) {
-      universeShootingStars.splice(index, 1);
+  // 描画設定をリセット
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = "transparent";
+
+  // 表示先Canvasのサイズを設定
+  targetCanvas.width = 650;
+  targetCanvas.height = Math.round(
+    650 * sourceHeight / sourceWidth
+  );
+
+  // 元の宇宙全体を表示先に描画
+  const targetCtx = targetCanvas.getContext("2d");
+
+  targetCtx.clearRect(
+    0, 0, targetCanvas.width, targetCanvas.height
+  );
+
+  targetCtx.drawImage(
+    renderCanvas,
+    0, 0,
+    targetCanvas.width,
+    targetCanvas.height
+  );
+}
+
+// ===================================
+// My Universeの惑星を拡大表示する
+// ===================================
+
+// 選択した惑星を大きく描く
+function showSavedPlanetDetail(planet) {
+
+    if (!planetDetailPopup || !planetDetailCtx) return;
+
+    const ctx = planetDetailCtx;
+    const width = planetDetailCanvas.width;
+    const height = planetDetailCanvas.height;
+
+    // 背景を暗い宇宙色にする
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "#03040b";
+    ctx.fillRect(0, 0, width, height);
+
+    // 背景に小さな星を描く
+    for (let i = 0; i < 70; i++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+
+        ctx.fillStyle = "rgba(220,230,255,0.65)";
+        ctx.beginPath();
+        ctx.arc(x, y, Math.random() * 1.2 + 0.3, 0, Math.PI * 2);
+        ctx.fill();
     }
-  });
 
-  // 描画設定をリセットする
-  universeCtx.globalAlpha = 1;
-  universeCtx.shadowBlur = 0;
-  universeCtx.shadowColor = "transparent";
+    // 拡大表示用の惑星データを作る
+    const enlargedPlanet = {
+        ...planet,
+        x: width / 2,
+        y: height / 2,
+        radius: 105
+    };
+
+    // 既存のリアルな惑星描画関数で描く
+    drawRealisticPlanet(enlargedPlanet, ctx);
+
+    // ポップアップを表示する
+    planetDetailPopup.style.display = "flex";
+}
+
+// 戻るボタンでポップアップを閉じる
+if (closePlanetDetailButton && planetDetailPopup) {
+
+    closePlanetDetailButton.addEventListener("click", () => {
+        planetDetailPopup.style.display = "none";
+    });
 }
 
 // 宇宙の点滅アニメーションを続ける
@@ -1474,7 +1969,57 @@ const detailBackButton =
   document.getElementById("detailBackButton");
 
 const detailUniverseCanvas =
-  document.getElementById("detailUniverseCanvas");
+    document.getElementById("detailUniverseCanvas");
+// ===================================
+// My Universeの惑星クリック処理
+// ===================================
+if (detailUniverseCanvas) {
+
+    // Canvasがクリックされたとき
+    detailUniverseCanvas.addEventListener("click", (event) => {
+
+        // 選択中の宇宙がなければ終了
+        if (!selectedUniverse) return;
+
+        const data = selectedUniverse.universeData || {};
+
+        // 保存されている惑星データを取得
+        const planets = data.planets || [];
+
+        // 保存時のCanvasサイズを取得
+        const sourceWidth = data.canvasWidth || 650;
+        const sourceHeight = data.canvasHeight || 650;
+
+        // クリック位置を取得
+        const rect = detailUniverseCanvas.getBoundingClientRect();
+
+        // Canvasの表示サイズと内部サイズの差を補正
+        const clickX =
+            (event.clientX - rect.left) * sourceWidth / rect.width;
+
+        const clickY =
+            (event.clientY - rect.top) * sourceHeight / rect.height;
+
+        // クリック位置にある惑星を探す
+        const clickedPlanet = [...planets].reverse().find(planet => {
+
+            const distance = Math.hypot(
+                clickX - planet.x,
+                clickY - planet.y
+            );
+
+            // 小さな惑星も押しやすくする
+            const hitRadius = Math.max(planet.radius * 1.8, 20);
+
+            return distance <= hitRadius;
+        });
+
+        // 惑星が見つかったら拡大表示
+        if (clickedPlanet) {
+            showSavedPlanetDetail(clickedPlanet);
+        }
+    });
+}
 
 const deleteUniverseButton = 
   document.getElementById("deleteUniverseButton")
@@ -1558,6 +2103,14 @@ function displayUniverses() {
     //Canvasをサムネイルに追加
     thumbnail.appendChild(thumbnailCanvas);
 
+    //保存した宇宙の縦横比を取得
+    const savedData = universe.universeData || {};
+    const savedWidth = savedData.canvasWidth || 650;
+    const savedHeight = savedData.canvasHeight || 650;
+
+    //サムネイルを元の宇宙と同じ縦横比にする
+    thumbnail.style.aspectRatio = `${savedWidth} / ${savedHeight}`;
+
     // 名前を表示
     const name = document.createElement("p");
 
@@ -1571,14 +2124,12 @@ function displayUniverses() {
     // カードを一覧に追加
     universeList.appendChild(card);
 
-    //保存された宇宙をサムネイルに描く
-    drawSavedUniverse(universe,thumbnailCanvas);
-
     // カードを押すと詳細画面へ
     card.addEventListener("click", () => {
       openUniverseDetail(universe);
     });
-
+    //保存された宇宙をサムネイルに
+    drawSavedUniverse(universe,thumbnailCanvas);
   });
 }
 
@@ -1649,113 +2200,6 @@ function openUniverseDetail(universe) {
 
   // 宇宙を描画
   drawSavedUniverse(universe);
-}
-
-
-// ===================================
-// 保存した宇宙を描画
-// ===================================
-// 保存した宇宙を描画する
-function drawSavedUniverse(universe) {
-
-  // 詳細画面のCanvasを取得
-  const canvas = detailUniverseCanvas;
-  const ctx = canvas.getContext("2d");
-
-  // Canvasの表示サイズを設定
-  canvas.width = 650;
-  canvas.height = 650;
-
-  // 保存した宇宙データを取得
-  const data = universe.universeData || {};
-
-  // 保存時のCanvasサイズを取得
-  const sourceWidth = data.canvasWidth || 650;
-  const sourceHeight = data.canvasHeight || 650;
-
-  // 元の宇宙全体が650×650に収まる倍率を計算
-  const scale = Math.min(
-    650 / sourceWidth,
-    650 / sourceHeight
-  );
-
-  // 宇宙を中央に配置するための余白を計算
-  const offsetX = (650 - sourceWidth * scale) / 2;
-  const offsetY = (650 - sourceHeight * scale) / 2;
-
-  // 背景を描画
-  ctx.fillStyle = "#03040b";
-  ctx.fillRect(0, 0, 650, 650);
-
-  // 元の宇宙の座標に合わせて描画する
-  ctx.save();
-  ctx.translate(offsetX, offsetY);
-  ctx.scale(scale, scale);
-
-  //星の光の設定
-  ctx.shadowBlur = 8;
-  ctx.shadowColor = star.color || "white";
-
-  //光が影響しないように
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = "transparent";
-
-  // 星を描画
-  (data.stars || []).forEach(star => {
-
-    ctx.beginPath();
-    ctx.arc(
-      star.x,
-      star.y,
-      star.size || 2,
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fillStyle = star.color || "white";
-    ctx.fill();
-  });
-
-  // 惑星を描画
-  (data.planets || []).forEach(planet => {
-    drawRealisticPlanet(planet,ctx);
-  })
-
-  // 星雲を描画
-  (data.nebulae || []).forEach(nebula => {
-
-    const radius = nebula.radius || 50;
-
-    const gradient = ctx.createRadialGradient(
-      nebula.x,
-      nebula.y,
-      0,
-      nebula.x,
-      nebula.y,
-      radius
-    );
-
-    gradient.addColorStop(
-      0,
-      nebula.color || "rgba(100, 80, 255, 0.5)"
-    );
-
-    gradient.addColorStop(1, "transparent");
-
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(
-      nebula.x,
-      nebula.y,
-      radius,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  });
-
-  // 描画設定を元に戻す
-  ctx.restore();
 }
 
 // ===================================
