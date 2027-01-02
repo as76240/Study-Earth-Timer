@@ -62,7 +62,7 @@ body {
   width: 260px;
   padding: 17px;
   margin: 10px;
-  border: 1px solid #8D7BFF;
+  border: 1px solid #51aac1;
   border-radius: 14px;
   background: #171B35;
   color: #FFFFFF;
@@ -73,8 +73,8 @@ body {
 
 /* ボタンにマウスを乗せたとき */
 .menu-button:hover {
-  background: #8D7BFF;
-  box-shadow: 0 0 20px #8D7BFF;
+  background: #51aac1;
+  box-shadow: 0 0 20px #51aac1;
 }
 
 /* 宇宙の背景を描画するCanvas */
@@ -366,7 +366,7 @@ body {
     background: #171B35;
     color: white;
 
-    border: 1px solid #8D7BFF;
+    border: 1px solid #51aac1;
     border-radius: 12px;
 
     font-size: 16px;
@@ -381,9 +381,9 @@ body {
     border-color: #C4B5FD;
 
     box-shadow:
-        0 0 8px #8D7BFF,
-        0 0 18px #8D7BFF,
-        0 0 30px rgba(141, 123, 255, 0.5);
+        0 0 8px #51aac1,
+        0 0 18px #51aac1,
+        0 0 30px #51aac1;
 
     background: #29234F;
 }
@@ -394,7 +394,7 @@ body {
     background-color: #171B35;
     color: #FFFFFF;
 
-    border: 1px solid #8D7BFF;
+    border: 1px solid #51aac1;
     border-radius: 12px;
 
     appearance: none;
@@ -405,18 +405,17 @@ body {
 #subjectButton.active,
 #randomButton.active {
     background-color: #29234F;
-    border-color: #C4B5FD;
+    border-color: #51aac1;
 
     box-shadow:
-        0 0 8px #8D7BFF,
-        0 0 18px #8D7BFF,
-        0 0 30px rgba(141, 123, 255, 0.5);
+        0 0 8px #51aac1,
+        0 0 18px #51aac1,
+        0 0 30px #51aac1;
 }
 
 /* =========================
    My Universe画面
 ========================= */
-
 .my-universe-screen {
   display: none;
   position: fixed;
@@ -510,13 +509,21 @@ body {
 #detailUniverseCanvas {
   display: block;
 
-  width: min(80vw, 650px);
-  height: min(80vw, 650px);
+  /* 勉強画面と同じ横幅にする */
+  width: min(100%, 500px);
 
-  max-height: 65vh;
+  /* 宇宙の縦横比を維持する */
+  height: auto;
+  aspect-ratio: 10 / 7;
+
+  /* 中央に配置 */
   margin: 20px auto;
 
-  border-radius: 50%;
+  /* 丸い切り抜きをなくす */
+  border-radius: 0;
+
+  /* 惑星をクリックできることを示す */
+  cursor: pointer;
 }
 
 /* =========================
@@ -534,4 +541,254 @@ body {
 
   min-width: 280px;
   max-width: 90vw;
+}
+
+/* ===================================
+   惑星の拡大表示ポップアップ
+=================================== */
+.planet-detail-content {
+    width: 90%;
+    max-width: 480px;
+}
+
+/* 拡大した惑星のCanvas */
+#planetDetailCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 auto 15px;
+    background: #03040b;
+    border-radius: 12px;
+}
+
+/* ===================================
+   惑星拡大ポップアップの表示位置を修正
+=================================== */
+
+#planetDetailPopup {
+    position: fixed !important;
+
+    /* 画面全体を覆う */
+    inset: 0;
+
+    /* 画面の中央に表示 */
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    /* 他の画面より手前に表示 */
+    z-index: 99999;
+
+    /* 背景を暗くする */
+    background: rgba(0, 0, 10, 0.85);
+}
+
+#planetDetailPopup .planet-detail-content {
+    position: relative;
+    z-index: 100000;
+
+    width: 90%;
+    max-width: 460px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 20px;
+}
+
+/* ================================
+   設定・ヘルプボタン
+================================ */
+/* 歯車・ヘルプボタンの共通デザイン */
+.settings-icon-button {
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: #171B35;
+  color: #FFFFFF;
+
+  border: 1px solid #51aac1;
+  border-radius: 50%;
+
+  font-size: 25px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* マウスを乗せたとき */
+.settings-icon-button:hover {
+  background: #51aac1;
+  box-shadow: 0 0 15px #51aac1;
+}
+
+/* 歯車アイコン */
+.gear-icon {
+  line-height: 1;
+}
+
+/* ホーム画面の歯車 */
+#homeSettingsButton {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+}
+
+/* Study画面の歯車 */
+#studySettingsButton {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 5;
+}
+
+/* My Universeのヘルプボタン */
+#myUniverseHelpButton {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+}
+
+/* ================================
+   設定ポップアップ
+================================ */
+/* 設定画面の横幅 */
+.settings-content {
+  max-width: 380px;
+  text-align: left;
+}
+
+/* 設定タイトル */
+.settings-content h2 {
+  text-align: center;
+  margin-bottom: 22px;
+  font-size: 23px;
+}
+
+/* オン・オフ項目 */
+.setting-toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 14px 4px;
+  border-bottom: 1px solid rgba(141, 123, 255, 0.3);
+
+  font-size: 15px;
+}
+
+/* トグル全体 */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+
+  width: 48px;
+  height: 26px;
+}
+
+/* 本来のチェックボックスを隠す */
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* トグルの背景 */
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+
+  background: #44445D;
+  border: 1px solid #77778F;
+  border-radius: 30px;
+
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* トグルの丸 */
+.toggle-slider::before {
+  content: "";
+
+  position: absolute;
+  width: 18px;
+  height: 18px;
+
+  left: 3px;
+  top: 3px;
+
+  background: #FFFFFF;
+  border-radius: 50%;
+
+  transition: 0.3s;
+}
+
+/* ONのとき */
+.toggle-switch input:checked + .toggle-slider {
+  background: #286D85;
+  border-color: #51aac1;
+
+  box-shadow: 0 0 8px rgba(81, 170, 193, 0.5);
+}
+
+/* ONのとき丸を右に動かす */
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(22px);
+}
+
+/* キーボード操作時のフォーカス */
+.toggle-switch input:focus-visible + .toggle-slider {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
+}
+
+/* ================================
+   ＞付き設定ボタン
+================================ */
+/* 既存のポップアップボタンと同じ色・枠線を使用 */
+.settings-list-button {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+
+  width: 100%;
+  min-height: 48px;
+
+  margin-top: 12px;
+  padding: 12px 15px;
+
+  background: #272746;
+  border: 1px solid #8D7BFF;
+  border-radius: 8px;
+
+  color: #FFFFFF;
+  font-size: 15px;
+  text-align: left;
+
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* 右端の ＞ */
+.settings-list-button span {
+  color: #A9C9FF;
+  font-size: 23px;
+  line-height: 1;
+}
+
+/* ホバー時 */
+.settings-list-button:hover {
+  background: #34345B;
+  border-color: #51aac1;
+  box-shadow: 0 0 10px rgba(81, 170, 193, 0.35);
+}
+
+/* 閉じるボタン */
+.settings-content > button:not(.settings-list-button) {
+  text-align: center;
+  margin-top: 20px;
 }

@@ -1,7 +1,6 @@
 // ------------------------------------------
 // 画面とCanvasを取得する
 // ------------------------------------------
-
 // ホーム画面の背景用Canvas
 const homeCanvas = document.getElementById("space");
 const homeCtx = homeCanvas ? homeCanvas.getContext("2d") : null;
@@ -45,6 +44,12 @@ const saveEndButton = document.getElementById("saveEndButton");
 const noSaveButton = document.getElementById("noSaveButton");
 const cancelButton = document.getElementById("cancelButton");
 
+//計測完了ポップアップ
+const completionPopup = document.getElementById("completionPopup");
+const completionHomeButton = document.getElementById("completionHomeButton");
+const completionViewButton = document.getElementById("completionViewButton");
+let completedUniverse = null;
+
 // 教科選択に使うHTML要素
 const subjectButton = document.getElementById("subjectButton");
 const randomButton = document.getElementById("randomButton");
@@ -55,16 +60,12 @@ const subjectOptions = document.querySelectorAll(".subject-option");
 // ===================================
 // 開発者テストモード
 // ===================================
-
 // テスト専用の宇宙名
 const TEST_UNIVERSE_NAME = "STELLARIA_TEST";
-
 // テスト時に経過させる時間（11時間）
 const TEST_ELAPSED_TIME = 11 * 60 * 60 * 1000;
-
 //テストモードか判定
 let isTestMode = false;
-
 //テストモードの開始
 function activateTestMode() {
     isTestMode = true;
@@ -79,15 +80,12 @@ function activateTestMode() {
     drawUniverse();
 
     //ランダムボタンを選択状態に
-    if(randomButton) {
-        randomButton.classList.add("active");
-    }
+    if(randomButton) {randomButton.classList.add("active");}
 }
 
 // ------------------------------------------
 // アプリの設定値
 // ------------------------------------------
-
 // 勉強時間の上限：12時間（ミリ秒）
 const MAX_STUDY_TIME = 12 * 60 * 60 * 1000;
 
@@ -115,37 +113,54 @@ const SUBJECT_COLORS = {
 };
 
 // ------------------------------------------
+// アプリの設定
+// ------------------------------------------
+// 設定を保存キー
+const APP_SETTINGS_KEY = "studyEarthTimerSettings";
+
+// 保存済み設定を読み込む
+function loadAppSettings() {
+  try {
+    return {bgm: true,animation: true,vibration: true,
+      ...JSON.parse(localStorage.getItem(APP_SETTINGS_KEY) || "{}")
+    };
+  } catch (error) {return {bgm: true,animation: true,vibration: true};}
+}
+
+// 現在の設定
+let appSettings = loadAppSettings();
+
+// 設定が変更されたら保存する
+function saveAppSettings() {
+  localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(appSettings));
+}
+
+// ------------------------------------------
 // タイマーと勉強記録のデータ
 // ------------------------------------------
-
 // 一時停止中も含めた、これまでの勉強時間
-let elapsedTime = 0;
-
+let elapsedTime = 0
 // 現在の計測を開始した時刻
 let startTime = 0;
-
 // タイマーが動いているかどうか
 let isRunning = false;
-
 // タイマー表示を更新する処理のID
 let timerInterval = null;
-
 // 教科ごとの勉強時間
 let subjectTimes = {};
-
 // 現在選択しているモードと教科
 let selectedMode = "";
 let selectedSubject = "";
-
 // 現在選択している教科の計測開始時刻
 let subjectStartTime = 0;
 const STUDY_DRAFT_KEY = "studyDraft";
 let lastDraftSaveAt = 0;
+//12時間の計測完了処理を二重に実行しないように
+let isCompletionHandled = false;
 
 // ------------------------------------------
 // 宇宙に生成したオブジェクトを保存する配列
 // ------------------------------------------
-
 // 星の情報を保存する配列
 let universeStars = [];
 
@@ -158,10 +173,23 @@ const planetTextureCache = new Map();
 //ガス惑星用
 const gasCloudOverlay = new Image();
 gasCloudOverlay.src = "images/planets/gas/gas-cloud-overlay.png";
-//画像読み込み成功
+//画像読み込み
 gasCloudOverlay.onload = () => {console.log("ガス画像読み込み成功");};
-//画像読み込み失敗
 gasCloudOverlay.onerror = () => {console.error("ガス画像読み込み失敗");};
+
+//氷惑星用
+const iceOverlay = new Image();
+iceOverlay.src = "images/planets/ice/iceoverlay.png";
+//画像読み込み
+iceOverlay.onload = () => {console.log("氷画像読み込み成功");};
+iceOverlay.onerror = () => {console.log("氷画像読み込み失敗");};
+
+//岩石惑星用
+const rockOverlay = new Image();
+rockOverlay.src = "images/planets/rock/rockoverlay.png";
+//画像読み込み
+rockOverlay.onload = () => {console.log("岩石画像読み込み成功");};
+rockOverlay.onerror = () => {console.log("岩石画像読み込み失敗");};
 
 // 星雲の情報を保存する配列
 let universeNebulae = [];
@@ -177,24 +205,18 @@ let checkedShootingStarHours = 0;
 // 勉強中の宇宙の背景色
 let universeBackgroundAlpha = 0;
 
-// ------------------------------------------
-// 共通の便利な関数
-// ------------------------------------------
-
+// ---------------
+// 共通関数
+// ---------------
 // 指定した範囲からランダムな数を返す
-function randomBetween(min, max) {
-  return Math.random() * (max - min) + min;
-}
+function randomBetween(min, max) {return Math.random() * (max - min) + min;}
 
 // ランダムな配列要素を1つ返す
-function randomItem(items) {
-  return items[Math.floor(Math.random() * items.length)];
-}
+function randomItem(items) {return items[Math.floor(Math.random() * items.length)];}
 
-// ------------------------------------------
+// --------------
 // ホーム画面の星空
-// ------------------------------------------
-
+// --------------
 // ホーム画面に表示する星
 let homeStars = [];
 
@@ -211,9 +233,7 @@ let isHomeVisible = true;
 // ホーム画面の星を作る
 function createHomeStars() {
   if (!homeCanvas) return;
-
   homeStars = [];
-
   // ホーム画面には背景用の星を100個配置する
   for (let i = 0; i < 100; i++) {
     homeStars.push({
@@ -231,7 +251,6 @@ function createHomeStars() {
 // ホーム画面用のCanvasサイズを調整する
 function resizeHomeCanvas() {
   if (!homeCanvas) return;
-
   homeCanvas.width = window.innerWidth;
   homeCanvas.height = window.innerHeight;
   createHomeStars();
@@ -240,7 +259,6 @@ function resizeHomeCanvas() {
 // ホーム画面に流れ星を追加する
 function createHomeShootingStar() {
   if (!homeCanvas) return;
-
   homeShootingStars.push({
     x: Math.random() * homeCanvas.width,
     y: Math.random() * homeCanvas.height * 0.5,
@@ -253,7 +271,6 @@ function createHomeShootingStar() {
 // ホーム画面の星空を描く
 function drawHomeSpace() {
   if (!homeCtx || !isHomeVisible) return;
-
   homeCtx.clearRect(0, 0, homeCanvas.width, homeCanvas.height);
 
   // 星を点滅させながら描く
@@ -307,31 +324,33 @@ function drawHomeSpace() {
   homeCtx.globalAlpha = 1;
   homeCtx.shadowBlur = 0;
 
-  homeAnimationId = requestAnimationFrame(drawHomeSpace);
+  //アニメーションがONの場合に次の描画を予約する
+  if (appSettings.animation) {homeAnimationId = requestAnimationFrame(drawHomeSpace);}
+   else {homeAnimationId = null};
 }
 
 // ホーム画面の星空を開始する
 function startHomeSpace() {
   if (!homeCanvas) return;
-
   isHomeVisible = true;
   homeCanvas.style.display = "block";
 
-  if (homeAnimationId !== null) {
-    cancelAnimationFrame(homeAnimationId);
+  if (homeAnimationId !== null) {cancelAnimationFrame(homeAnimationId);}
+
+  if (appSettings.animation) {
+    homeShootingStarInterval = setInterval(() => {
+      if (isHomeVisible && Math.random() < 0.75) {
+        createHomeShootingStar();
+      }
+    }, 700);
+
+    // 最初の流れ星
+    setTimeout(() => {
+      if (isHomeVisible && appSettings.animation) {
+        createHomeShootingStar();
+      }
+    }, 1200);
   }
-
-  homeShootingStarInterval = setInterval(() => {
-    if(isHomeVisible && Math.random() < 0.75) {
-        createHomeShootingStar();
-    }
-  },700);
-
-  setTimeout(() => {
-    if(isHomeVisible) {
-        createHomeShootingStar();
-    }
-   },1200);  
 
   drawHomeSpace();
 }
@@ -343,25 +362,21 @@ function stopHomeSpace() {
     clearInterval(homeShootingStarInterval);
     homeShootingStarInterval= null;
   }
-
   if (homeAnimationId !== null) {
     cancelAnimationFrame(homeAnimationId);
     homeAnimationId = null;
   }
-
   if (homeCanvas) {
     homeCanvas.style.display = "none";
   }
 }
 
-// ------------------------------------------
+// ----------------------
 // 勉強中の宇宙を作る・描く
-// ------------------------------------------
-
+// ----------------------
 // 勉強用Canvasのサイズを調整する
 function resizeUniverseCanvas() {
   if (!universeCanvas) return;
-
   // Canvasの実際の描画サイズを表示領域に合わせる
   const rect = universeCanvas.getBoundingClientRect();
   const width = Math.max(1, Math.floor(rect.width));
@@ -377,9 +392,7 @@ function resizeUniverseCanvas() {
 
 // 星を1個生成する
 function createUniverseStar() {
-  if (!universeCanvas) return;
-
-  universeStars.push({
+  if (!universeCanvas) return;universeStars.push({
     // 宇宙の固定範囲内にランダムに配置する
     x: Math.random() * universeCanvas.width,
     y: Math.random() * universeCanvas.height,
@@ -400,7 +413,6 @@ function createUniverseStar() {
 //惑星を1個生成する
 function createUniversePlanet() {
     if (!universeCanvas)return;
-
     //教科別モード、ランダムモードの色
     const planetColor = selectedMode === "subject" && selectedSubject
      ? SUBJECT_COLORS[selectedSubject] || "#c5c9d8"
@@ -451,7 +463,6 @@ function createUniversePlanet() {
 // 星雲を1個生成する
 function createUniverseNebula() {
   if (!universeCanvas) return;
-
   universeNebulae.push({
     x: Math.random() * universeCanvas.width,
     y: Math.random() * universeCanvas.height,
@@ -468,7 +479,6 @@ function createUniverseNebula() {
 // 流れ星を1個生成する
 function createUniverseShootingStar() {
   if (!universeCanvas) return;
-
   universeShootingStars.push({
     x: Math.random() * universeCanvas.width,
     y: Math.random() * universeCanvas.height * 0.5,
@@ -482,7 +492,6 @@ function createUniverseShootingStar() {
 function updateUniverseGrowth(totalStudyTime) {
   // 星の生成数を計算する
   const targetStarCount = Math.floor(totalStudyTime / STAR_INTERVAL);
-
   // まだ生成していない星だけを追加する
   while (generatedStarCount < targetStarCount) {
     createUniverseStar();
@@ -515,17 +524,14 @@ function updateUniverseGrowth(totalStudyTime) {
       createUniverseShootingStar();
     }
   }
-
   // 勉強時間が増えるにつれて宇宙の背景を少しずつ明るくする
   universeBackgroundAlpha = Math.min(totalStudyTime / MAX_STUDY_TIME, 1);
 }
 
-// ===================================
+// ======================
 // 惑星の表面模様を生成する
-// ===================================
-
+// ======================
 function createPlanetTexture(planet) {
-
     // すでに模様が作られていれば再利用する
     if (planetTextureCache.has(planet.textureSeed)) {
         return planetTextureCache.get(planet.textureSeed);
@@ -550,110 +556,14 @@ function createPlanetTexture(planet) {
     textureCtx.fillStyle = planet.color;
     textureCtx.fillRect(0, 0, 512, 256);
 
-    // -------------------------------
-    // ガス惑星：雲の縞模様
-    // -------------------------------
-    if (planet.type === "gas") {
-
-        for (let i = 0; i < 32; i++) {
-
-            const y = seededRandom() * 256;
-            const height = 3 + seededRandom() * 13;
-
-            textureCtx.fillStyle =
-                seededRandom() > 0.5
-                ? "rgba(255,255,255,0.22)"
-                : "rgba(10,15,35,0.22)";
-
-            textureCtx.fillRect(0, y, 512, height);
-        }
-
-        // 雲の細かな模様を加える
-        for (let i = 0; i < 180; i++) {
-
-            const x = seededRandom() * 512;
-            const y = seededRandom() * 256;
-
-            textureCtx.fillStyle = "rgba(255,255,255,0.12)";
-            textureCtx.beginPath();
-            textureCtx.ellipse(
-                x, y,
-                4 + seededRandom() * 18,
-                1 + seededRandom() * 4,
-                0, 0, Math.PI * 2
-            );
-            textureCtx.fill();
-        }
-    }
-
-    // -------------------------------
-    // 岩石惑星：クレーター模様
-    // -------------------------------
-    if (planet.type === "rocky") {
-
-        for (let i = 0; i < 100; i++) {
-
-            const x = seededRandom() * 512;
-            const y = seededRandom() * 256;
-            const radius = 2 + seededRandom() * 13;
-
-            // クレーターの暗い部分
-            textureCtx.fillStyle = "rgba(10,15,30,0.22)";
-            textureCtx.beginPath();
-            textureCtx.arc(x, y, radius, 0, Math.PI * 2);
-            textureCtx.fill();
-
-            // クレーターの光が当たる縁
-            textureCtx.strokeStyle = "rgba(255,255,255,0.2)";
-            textureCtx.lineWidth = 1.5;
-            textureCtx.beginPath();
-            textureCtx.arc(
-                x - radius * 0.15,
-                y - radius * 0.15,
-                radius * 0.8,
-                Math.PI, Math.PI * 1.8
-            );
-            textureCtx.stroke();
-        }
-    }
-
-    // -------------------------------
-    // 氷惑星：青白い氷の筋模様
-    // -------------------------------
-    if (planet.type === "ice") {
-
-        for (let i = 0; i < 90; i++) {
-
-            const x = seededRandom() * 512;
-            const y = seededRandom() * 256;
-
-            textureCtx.strokeStyle =
-                "rgba(220,245,255,0.2)";
-
-            textureCtx.lineWidth = 1 + seededRandom() * 4;
-
-            textureCtx.beginPath();
-            textureCtx.moveTo(x, y);
-
-            textureCtx.bezierCurveTo(
-                x + 20, y - 15,
-                x + 35, y + 20,
-                x + 65, y + 5
-            );
-
-            textureCtx.stroke();
-        }
-    }
-
     // 作った模様を保存する
     planetTextureCache.set(planet.textureSeed, textureCanvas);
-
     return textureCanvas;
 }
 
-// ===================================
+// ======================
 // リアルな惑星を描く関数
-// ===================================
+// ======================
 function drawRealisticPlanet(planet,ctx = universeCtx) {
     const x = planet.x;
     const y = planet.y;
@@ -678,7 +588,6 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
         ctx.lineWidth = 2.5;
         ctx.stroke();
     }
-
     // 惑星の輪郭を描く
     ctx.shadowBlur = 0;
     ctx.beginPath();
@@ -720,7 +629,6 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
         r * 2,
         r * 2
     );
-
     //透明度をもとに戻す
     ctx.globalAlpha = 1;
 
@@ -730,26 +638,45 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
         gasCloudOverlay.complete &&
         gasCloudOverlay.naturalWidth >0
     ){
-        //画像の透明度設定
-        ctx.globalAlpha = 0.65;
-
-        //円形に合わせて画像を重ねる
-        const imageSize = Math.min(
-            gasCloudOverlay.naturalWidth,gasCloudOverlay.naturalHeight
-        );
-        //中央部分を切り取る
-        const cropX = (gasCloudOverlay.naturalWidth - imageSize) / 2;
-        const cropY = (gasCloudOverlay.naturalHeight - imageSize) / 2;
-        ctx.globalAlpha = 0.8;
-        ctx.drawImage(gasCloudOverlay,
-            cropX,cropY,
-            imageSize,imageSize,
-            x - r,y - r,
-            r * 2,r * 2
-        );
-        //透明度を元に
-        ctx.globalAlpha = 1;
+      const imageSize = Math.min(gasCloudOverlay.naturalWidth,gasCloudOverlay.naturalHeight);
+      //中央部分を切り取る
+      const cropX = (gasCloudOverlay.naturalWidth - imageSize) / 2;
+      const cropY = (gasCloudOverlay.naturalHeight - imageSize) / 2;
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(gasCloudOverlay,cropX,cropY,imageSize,imageSize,x - r,y - r,r * 2,r * 2);
     }
+
+    //===============
+    //氷惑星・岩石惑星
+    //==============
+    //氷惑星
+    if (planet.type === "ice" && iceOverlay.complete && iceOverlay.naturalWidth > 0)
+    {
+      ctx.save();
+      //惑星の円から画像がはみ出さないようにする
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI * 2);
+      ctx.clip();
+
+      //惑星の上に画像を重ねる
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(iceOverlay,planet.x - planet.radius,planet.y - planet.radius,planet.radius * 2,planet.radius * 2);     
+      ctx.restore();
+    }
+
+    //岩石惑星
+    if (planet.type === "rocky" && rockOverlay.complete && rockOverlay.naturalWidth > 0)
+    {
+      ctx.save();
+      //惑星の円から画像がはみ出さないようにする
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI * 2);
+      ctx.clip();
+
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(rockOverlay,planet.x - planet.radius,planet.y - planet.radius,planet.radius * 2,planet.radius * 2);
+      ctx.restore();
+    } 
 
     // マーブル模様がある惑星
     if (planet.marble) {
@@ -776,7 +703,6 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
         //座標をもとに戻す
         ctx.restore();
     }
-
     // 光が当たる側に柔らかな反射光を追加
     ctx.resetTransform();
 
@@ -863,9 +789,9 @@ function drawRealisticPlanet(planet,ctx = universeCtx) {
     ctx.restore();
 }
 
-// ===================================
-// 勉強画面の宇宙を描画する
-// ===================================
+// ===================
+// 勉強画面の宇宙を描画
+// ===================
 function drawUniverse() {
     if (!universeCtx || !universeCanvas) return;
 
@@ -1038,10 +964,9 @@ function drawUniverse() {
     ctx.shadowColor = "transparent";
 }
 
-// ===================================
+// ============================
 // 惑星をクリックして拡大表示する
-// ===================================
-
+// ============================
 // 拡大表示する惑星を描く
 function showPlanetDetail(planet) {
     if (!planetDetailPopup || !planetDetailCtx) return;
@@ -1065,7 +990,6 @@ function showPlanetDetail(planet) {
         ctx.arc(x, y, Math.random() * 1.2 + 0.3, 0, Math.PI * 2);
         ctx.fill();
     }
-
     // 拡大表示用に惑星の位置と大きさを変更する
     const enlargedPlanet = {
         ...planet,
@@ -1073,7 +997,6 @@ function showPlanetDetail(planet) {
         y: height / 2,
         radius: 105
     };
-
     // 既存のリアルな惑星描画関数を使って描く
     drawRealisticPlanet(enlargedPlanet, ctx);
 
@@ -1125,7 +1048,6 @@ if (closePlanetDetailButton && planetDetailPopup) {
 
 // 保存した宇宙を描画する
 function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
-
   // 保存した宇宙データを取得
   const data = universe.universeData || {};
 
@@ -1177,7 +1099,6 @@ function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
 
   // 星を描画
   (data.stars || []).forEach(star => {
-
     ctx.globalAlpha = star.alpha ?? 1;
     ctx.fillStyle = star.color;
     ctx.shadowBlur = 8;
@@ -1197,7 +1118,6 @@ function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
   const planets = data.planets || [];
 
   planets.forEach((planet, index) => {
-
     // 最初の惑星には軌道を描かない
     if (index === 0) return;
 
@@ -1224,13 +1144,10 @@ function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
     // 楕円軌道を描画
     ctx.beginPath();
     ctx.ellipse(
-      centerX,
-      centerY,
-      orbitX,
-      orbitY,
+      centerX,centerY,
+      orbitX,orbitY,
       orbitRotation,
-      0,
-      Math.PI * 2
+      0,Math.PI * 2
     );
 
     ctx.strokeStyle = "rgba(170,190,255,0.28)";
@@ -1251,7 +1168,6 @@ function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
 
   // 保存されている流れ星を描画
   (data.shootingStars || []).forEach(star => {
-
     ctx.globalAlpha = Math.max(star.alpha, 0);
     ctx.strokeStyle = "#D8E5FF";
     ctx.lineWidth = 2;
@@ -1281,25 +1197,127 @@ function drawSavedUniverse(universe, targetCanvas = detailUniverseCanvas) {
   // 元の宇宙全体を表示先に描画
   const targetCtx = targetCanvas.getContext("2d");
 
-  targetCtx.clearRect(
-    0, 0, targetCanvas.width, targetCanvas.height
-  );
+  targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
 
   targetCtx.drawImage(
-    renderCanvas,
-    0, 0,
+    renderCanvas,0, 0,
     targetCanvas.width,
     targetCanvas.height
   );
 }
 
-// ===================================
-// My Universeの惑星を拡大表示する
-// ===================================
+// ==================
+// 保存した宇宙を動かす
+// ==================
+function startSavedUniverseAnimation(universe) {
+    // 前のアニメーションを停止
+    if (savedUniverseAnimationId !== null) {
+        cancelAnimationFrame(savedUniverseAnimationId);
+    }
 
+    // 保存データをコピーする
+    // 元の保存記録は変更しない
+    savedAnimatedData = JSON.parse(
+        JSON.stringify(universe.universeData || {})
+    );
+
+    // アニメーション用の宇宙データ
+    const animatedUniverse = {
+        ...universe,universeData: savedAnimatedData
+    };
+
+    // 毎フレーム実行する処理
+    function animateSavedUniverse() {
+        const data = savedAnimatedData;
+        const now = Date.now();
+
+        // 星を点滅させる
+        (data.stars || []).forEach(star => {
+
+            if (star.direction === undefined) {star.direction = 1;}
+
+            if (star.twinkleSpeed === undefined) {star.twinkleSpeed = 0.004;}
+
+            star.alpha += star.twinkleSpeed * star.direction;
+
+            if (star.alpha >= 1) {star.alpha = 1;star.direction = -1}
+
+            if (star.alpha <= 0.2) {star.alpha = 0.2;star.direction = 1;}
+        });
+        // 惑星を公転させる
+        const width = data.canvasWidth || 500;
+        const height = data.canvasHeight || 350;
+
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        const baseSize = Math.min(width, height);
+        const rotation = -0.60;
+
+        (data.planets || []).forEach((planet, index) => {
+            // 最初の惑星は中心に配置
+            if (index === 0 || !planet.orbitScale) {
+                planet.x = centerX;
+                planet.y = centerY;
+                return;}
+
+            // 軌道の大きさ
+            const orbitX = Math.min(baseSize * planet.orbitScale,width * 0.43);
+
+            const orbitY = Math.min(orbitX * 0.62,height * 0.38);
+
+            // 保存された角度と速度から現在位置を計算
+            const angle =
+                (planet.orbitAngle || 0) +
+                (now - (planet.orbitStartTime || now)) *
+                (planet.orbitSpeed || 0);
+
+            const localX = Math.cos(angle) * orbitX;
+            const localY = Math.sin(angle) * orbitY;
+
+            planet.x =
+                centerX +
+                localX * Math.cos(rotation) -
+                localY * Math.sin(rotation);
+            planet.y =
+                centerY +
+                localX * Math.sin(rotation) +
+                localY * Math.cos(rotation);
+        });
+        // 流れ星を動かす
+        (data.shootingStars || []).forEach(star => {
+            star.x += star.speed;
+            star.y += star.speed * 0.5;
+            star.alpha -= 0.012;
+        });
+
+        // 消えた流れ星を削除
+        data.shootingStars = (data.shootingStars || [])
+            .filter(star => star.alpha > 0);
+
+        // 宇宙全体を描き直す
+        drawSavedUniverse(animatedUniverse);
+
+        // 次のフレームを予約
+        savedUniverseAnimationId =
+            requestAnimationFrame(animateSavedUniverse);
+    }
+    animateSavedUniverse();
+}
+
+// 保存宇宙のアニメーションを停止
+function stopSavedUniverseAnimation() {
+    if (savedUniverseAnimationId !== null) {
+        cancelAnimationFrame(savedUniverseAnimationId);
+        savedUniverseAnimationId = null;
+    }
+}
+
+// =============================
+// My Universeの惑星を拡大表示する
+// =============================
 // 選択した惑星を大きく描く
 function showSavedPlanetDetail(planet) {
-
     if (!planetDetailPopup || !planetDetailCtx) return;
 
     const ctx = planetDetailCtx;
@@ -1333,13 +1351,15 @@ function showSavedPlanetDetail(planet) {
     // 既存のリアルな惑星描画関数で描く
     drawRealisticPlanet(enlargedPlanet, ctx);
 
-    // ポップアップを表示する
+    //ポップアップ要素の取得ができているか
+    console.log("ポップアップ要素:",planetDetailPopup);
+    console.log("拡大Canvas:",planetDetailCanvas);
+
+    // ポップアップ表示
     planetDetailPopup.style.display = "flex";
 }
-
 // 戻るボタンでポップアップを閉じる
 if (closePlanetDetailButton && planetDetailPopup) {
-
     closePlanetDetailButton.addEventListener("click", () => {
         planetDetailPopup.style.display = "none";
     });
@@ -1362,7 +1382,6 @@ function startUniverseAnimation() {
   if (universeAnimationId !== null) {
     cancelAnimationFrame(universeAnimationId);
   }
-
   animateUniverse();
 }
 
@@ -1389,10 +1408,9 @@ function resetUniverse() {
   drawUniverse();
 }
 
-// ------------------------------------------
+// -----------
 // タイマー表示
-// ------------------------------------------
-
+// -----------
 // ミリ秒を「時:分:秒」に変換して表示する
 function displayTime(milliseconds) {
   const totalSeconds = Math.floor(milliseconds / 1000);
@@ -1405,9 +1423,7 @@ function displayTime(milliseconds) {
   const m = String(minutes).padStart(2, "0");
   const s = String(seconds).padStart(2, "0");
 
-  if (timerDisplay) {
-    timerDisplay.textContent = `${h}:${m}:${s}`;
-  }
+  if (timerDisplay) {timerDisplay.textContent = `${h}:${m}:${s}`;}
 }
 
 // 現在までの勉強時間を取得する
@@ -1415,7 +1431,6 @@ function getCurrentStudyTime() {
   if (isRunning) {
     return Math.min(elapsedTime + (Date.now() - startTime), MAX_STUDY_TIME);
   }
-
   return Math.min(elapsedTime, MAX_STUDY_TIME);
 }
 
@@ -1432,7 +1447,6 @@ function recordSubjectTime(now = Date.now()) {
     subjectStartTime = now;
     return;
   }
-
   // 12時間の上限を超えないように記録する
   const segmentTime = Math.max(0, now - subjectStartTime);
   const remainingTime = Math.max(0, MAX_STUDY_TIME - elapsedTime);
@@ -1460,35 +1474,117 @@ function updateTimer() {
   if (Date.now() - lastDraftSaveAt >= 10000) {
     saveStudyDraft();
   }
-
-  // 12時間に到達したら自動で停止する
-  if (totalTime >= MAX_STUDY_TIME) {
-    recordSubjectTime(now);
-    elapsedTime = MAX_STUDY_TIME;
-    isRunning = false;
-    startTime = 0;
-    subjectStartTime = 0;
-
-    clearInterval(timerInterval);
-    timerInterval = null;
-
-    displayTime(MAX_STUDY_TIME);
-    drawUniverse();
-
-    // 上限到達時点の記録を自動保存する
-    saveStudyData();
-  }
+  //12時間に到達したら完成処理の実行
+  if (totalTime >= MAX_STUDY_TIME) {completeStudy();}
 }
 
-// ------------------------------------------
-// 勉強データの初期化・保存
-// ------------------------------------------
+// ===================
+// 12時間の計測完了処理
+// ===================
+function completeStudy() {
+  // すでに完了処理を実行していたら何もしない
+  if (isCompletionHandled) return;
 
+  // 二重保存を防ぐ
+  isCompletionHandled = true;
+
+  const now = Date.now();
+
+  // 最後の教科の勉強時間を記録
+  recordSubjectTime(now);
+
+  // 12時間で固定
+  elapsedTime = MAX_STUDY_TIME;
+
+  // タイマーを停止
+  isRunning = false;
+  startTime = 0;
+  subjectStartTime = 0;
+
+  clearInterval(timerInterval);
+  timerInterval = null;
+
+  // 最後の宇宙の成長を反映
+  updateUniverseGrowth(MAX_STUDY_TIME);
+
+  // タイマーと宇宙を更新
+  displayTime(MAX_STUDY_TIME);
+  drawUniverse();
+
+  // 完成した宇宙をMyUniverseに一度だけ保存
+  saveStudyData();
+
+  //保存された宇宙の中から今回の宇宙を取得
+  const savedUniverses = getSavedUniverses();
+  completedUniverse = savedUniverses[savedUniverses.length - 1] || null;
+
+  // 勉強画面のアニメーションを停止
+  stopUniverseAnimation();
+
+  // 終了確認ポップアップを閉じる
+  if (confirmPopup) {confirmPopup.style.display = "none";}
+
+  // 計測完了ポップアップを表示
+  if (completionPopup) {completionPopup.style.display = "flex";}
+}
+
+// ======================
+// 計測完了後の画面切り替え
+// ======================
+// ホームに戻るボタン
+if (completionHomeButton) {
+  completionHomeButton.addEventListener("click", () => {
+    // ポップアップを閉じる
+    completionPopup.style.display = "none";
+
+    // 勉強画面を閉じる
+    if (studyScreen) {studyScreen.style.display = "none";}
+
+    // ホーム画面を表示
+    if (homeScreen) {homeScreen.style.display = "flex";}
+    // ホーム画面の星空を再開
+    startHomeSpace();
+  });
+}
+
+// 作成した宇宙を見るボタン
+if (completionViewButton) {
+  completionViewButton.addEventListener("click", () => {
+    // 完成した宇宙が取得できていない場合は終了
+    if (!completedUniverse) {
+      console.error("完成した宇宙を取得できませんでした。");
+      return;}
+
+    // ポップアップを閉じる
+    completionPopup.style.display = "none";
+
+    // 勉強画面を閉じる
+    if (studyScreen) {studyScreen.style.display = "none";}
+
+    // ホーム画面を閉じる
+    if (homeScreen) {homeScreen.style.display = "none";}
+
+    // MyUniverseの一覧を表示
+    if (myUniverseScreen) {myUniverseScreen.style.display = "block";}
+
+    // 保存済み宇宙の一覧を更新
+    displayUniverses();
+
+    // 今回完成した宇宙の詳細画面を直接開く
+    openUniverseDetail(completedUniverse);
+  });
+}
+
+// ----------------------
+// 勉強データの初期化・保存
+// ----------------------
 // 新しい勉強を始める前にデータを初期化する
 function resetStudyData() {
   //前回の途中経過の削除
   localStorage.removeItem(STUDY_DRAFT_KEY);
-  
+  //新しい勉強を始めるので完了状態リセット
+  isCompletionHandled = false;
+
   isRunning = false;
 
   clearInterval(timerInterval);
@@ -1502,9 +1598,7 @@ function resetStudyData() {
   selectedMode = "";
   selectedSubject = "";
 
-  if (timerDisplay) {
-    timerDisplay.textContent = "00:00:00";
-  }
+  if (timerDisplay) {timerDisplay.textContent = "00:00:00";}
 
   const nameInput = document.getElementById("universeName");
   if (nameInput) nameInput.value = "";
@@ -1514,9 +1608,7 @@ function resetStudyData() {
     subjectButton.classList.remove("active");
   }
 
-  if (randomButton) {
-    randomButton.classList.remove("active");
-  }
+  if (randomButton) {randomButton.classList.remove("active");}
 
   resetUniverse();
 }
@@ -1524,7 +1616,6 @@ function resetStudyData() {
 //現在の勉強データを途中経過として保存
 function saveStudyDraft() {
     const now = Date.now();
-
     //現在までの勉強時間計測
     const currentElapsed = isRunning
     ? Math.min(elapsedTime + (now - startTime),MAX_STUDY_TIME)
@@ -1637,7 +1728,6 @@ function loadStudyDraft() {
 // 勉強記録を配列に追加して保存する
 function saveStudyData() {
   const nameInput = document.getElementById("universeName");
-
   // 名前が空欄なら、保存済み記録の数を使って自動命名する
   const oldRecords = JSON.parse(localStorage.getItem("studyRecords") || "[]");
   const universeName = nameInput && nameInput.value.trim()
@@ -1671,7 +1761,6 @@ function saveStudyData() {
       backgroundAlpha: universeBackgroundAlpha
     }
   };
-
   // 過去の記録を残したまま、新しい記録を追加する
   oldRecords.push(studyRecord);
   localStorage.setItem("studyRecords", JSON.stringify(oldRecords));
@@ -1679,17 +1768,25 @@ function saveStudyData() {
   console.log("保存した勉強記録:", studyRecord);
 }
 
-// 勉強を終了してホーム画面へ戻る
+// ====================
+// 勉強を途中終了する処理
+// ====================
 function finishStudy(shouldSave) {
   const now = Date.now();
-
-  // 勉強中なら終了時点までの時間を加算する
+  // 勉強中なら終了時点までの時間を加算
   if (isRunning) {
-    const sessionTime = Math.min(now - startTime, MAX_STUDY_TIME - elapsedTime);
+    const sessionTime = Math.min(
+      now - startTime,
+      MAX_STUDY_TIME - elapsedTime
+    );
+
     elapsedTime += Math.max(0, sessionTime);
+
+    // 教科ごとの時間を記録
     recordSubjectTime(now);
   }
 
+  // タイマーを停止
   isRunning = false;
   startTime = 0;
   subjectStartTime = 0;
@@ -1697,29 +1794,43 @@ function finishStudy(shouldSave) {
   clearInterval(timerInterval);
   timerInterval = null;
 
-  // 終了時刻までの宇宙の生成を反映する
+  // 終了時点までの宇宙の成長を反映
   updateUniverseGrowth(elapsedTime);
-  displayTime(elapsedTime);
 
-  if (shouldSave && elapsedTime > 0) {
-    saveStudyData();
-  } else if(!shouldSave) {
-    //保存せずに終了した場合は途中経過も削除
+  // タイマーと宇宙を更新
+  displayTime(elapsedTime);
+  drawUniverse();
+
+  // ちょうど12時間に到達していた場合は完成処理へ
+  if (elapsedTime >= MAX_STUDY_TIME) {completeStudy();return;}
+
+  if (shouldSave) {
+    // Continue用の途中経過だけ保存
+    saveStudyDraft();
+  } else {
+    // 保存せずに終了した場合は途中経過を削除
     localStorage.removeItem(STUDY_DRAFT_KEY);
   }
 
-  if (confirmPopup) confirmPopup.style.display = "none";
-  if (studyScreen) studyScreen.style.display = "none";
-  if (homeScreen) homeScreen.style.display = "flex";
+  // 終了確認ポップアップを閉じる
+  if (confirmPopup) {confirmPopup.style.display = "none";}
 
+  // 勉強画面を閉じる
+  if (studyScreen) {studyScreen.style.display = "none";}
+
+  // ホーム画面に戻る
+  if (homeScreen) {homeScreen.style.display = "flex";}
+
+  // 宇宙のアニメーションを停止
   stopUniverseAnimation();
+
+  // ホーム画面の星空を再開
   startHomeSpace();
 }
 
-// ------------------------------------------
+// -------------
 // 画面の切り替え
-// ------------------------------------------
-
+// ------------
 // Studyボタンを押すとNew / Continueの選択を表示する
 if (studyButton && studyMenuPopup) {
   studyButton.addEventListener("click", () => {
@@ -1782,15 +1893,13 @@ if (continueButton) {
   });
 }
 
-// ------------------------------------------
+// -----------
 // タイマー操作
-// ------------------------------------------
-
+// -----------
 // 開始ボタン
 if (startButton) {
   startButton.addEventListener("click", () => {
     if (isRunning || elapsedTime >= MAX_STUDY_TIME) return;
-
     //宇宙名からテストモード判定
     const nameInput = document.getElementById("universeName");
     if (
@@ -1875,10 +1984,9 @@ if (noSaveButton) {
   });
 }
 
-// ------------------------------------------
+// ------------------------
 // 教科・ランダムモードの選択
-// ------------------------------------------
-
+// ------------------------
 // 教科選択ポップアップを開く
 if (subjectButton && subjectPopup) {
   subjectButton.addEventListener("click", () => {
@@ -1890,7 +1998,6 @@ if (subjectButton && subjectPopup) {
 subjectOptions.forEach(option => {
   option.addEventListener("click", () => {
     const now = Date.now();
-
     // 計測中なら、切り替え前の教科の時間を記録する
     if (isRunning) {
       recordSubjectTime(now);
@@ -1945,10 +2052,9 @@ if (subjectCancelButton) {
   });
 }
 
-// ===================================
+// ===============
 // My Universe機能
-// ===================================
-
+// ===============
 // HTML要素を取得
 const myUniverseScreen =
   document.getElementById("myUniverseScreen");
@@ -1970,52 +2076,48 @@ const detailBackButton =
 
 const detailUniverseCanvas =
     document.getElementById("detailUniverseCanvas");
-// ===================================
+
+// ===========================
 // My Universeの惑星クリック処理
-// ===================================
+// ===========================
 if (detailUniverseCanvas) {
-
-    // Canvasがクリックされたとき
     detailUniverseCanvas.addEventListener("click", (event) => {
-
         // 選択中の宇宙がなければ終了
         if (!selectedUniverse) return;
 
-        const data = selectedUniverse.universeData || {};
+        // 保存した宇宙データを取得
+        const data = savedAnimatedData ||
+            selectedUniverse.universeData || {};
 
-        // 保存されている惑星データを取得
         const planets = data.planets || [];
 
-        // 保存時のCanvasサイズを取得
+        // 保存時のCanvasサイズ
         const sourceWidth = data.canvasWidth || 650;
         const sourceHeight = data.canvasHeight || 650;
 
-        // クリック位置を取得
+        // Canvasの表示位置を取得
         const rect = detailUniverseCanvas.getBoundingClientRect();
 
-        // Canvasの表示サイズと内部サイズの差を補正
-        const clickX =
-            (event.clientX - rect.left) * sourceWidth / rect.width;
+        // クリック位置を保存時の座標に変換
+        const clickX = (event.clientX - rect.left) * sourceWidth / rect.width;
 
-        const clickY =
-            (event.clientY - rect.top) * sourceHeight / rect.height;
+        const clickY = (event.clientY - rect.top) * sourceHeight / rect.height;
 
-        // クリック位置にある惑星を探す
+        // クリックされた惑星を探す
         const clickedPlanet = [...planets].reverse().find(planet => {
 
-            const distance = Math.hypot(
-                clickX - planet.x,
-                clickY - planet.y
+            const distance = Math.hypot(clickX - planet.x,clickY - planet.y);
+
+            // 惑星のクリック判定範囲
+            const hitRadius = Math.max(
+                (planet.radius || 10) * 2,
+                25
             );
-
-            // 小さな惑星も押しやすくする
-            const hitRadius = Math.max(planet.radius * 1.8, 20);
-
             return distance <= hitRadius;
         });
-
         // 惑星が見つかったら拡大表示
         if (clickedPlanet) {
+            console.log("クリックした惑星:", clickedPlanet);
             showSavedPlanetDetail(clickedPlanet);
         }
     });
@@ -2027,13 +2129,19 @@ const deleteUniverseButton =
 // 現在選択している宇宙
 let selectedUniverse = null;
 
+// =============================
+// 保存した宇宙のアニメーション管理
+// ==============================
+// アニメーション中の宇宙データ
+let savedAnimatedData = null;
 
-// ===================================
+// アニメーションの実行ID
+let savedUniverseAnimationId = null;
+
+// =================
 // 保存済み宇宙を取得
-// ===================================
-
+// =================
 function getSavedUniverses() {
-
   // 保存データを読み込む
   const records = JSON.parse(
     localStorage.getItem("studyRecords") || "[]"
@@ -2043,12 +2151,10 @@ function getSavedUniverses() {
 }
 
 
-// ===================================
+// ====================
 // My Universe画面を開く
-// ===================================
-
+// ====================
 function openMyUniverse() {
-
   // ホーム画面を隠す
   homeScreen.style.display = "none";
 
@@ -2063,12 +2169,10 @@ function openMyUniverse() {
 }
 
 
-// ===================================
+// =============
 // 宇宙一覧を表示
-// ===================================
-
+// =============
 function displayUniverses() {
-
   // 一覧を一度空にする
   universeList.innerHTML = "";
 
@@ -2077,16 +2181,13 @@ function displayUniverses() {
 
   // 保存データがない場合
   if (records.length === 0) {
-
     universeList.innerHTML =
       "<p>まだ宇宙がありません。</p>";
-
     return;
   }
 
   // 保存された宇宙を一つずつ表示
   records.forEach((universe, index) => {
-
     // カードを作成
     const card = document.createElement("div");
 
@@ -2133,13 +2234,11 @@ function displayUniverses() {
   });
 }
 
-// ===================================
+// ======================
 // 保存した宇宙を個別に削除
-// ===================================
-
+// ======================
 if (deleteUniverseButton) {
   deleteUniverseButton.addEventListener("click", () => {
-
     // 削除対象が選択されていない場合は終了
     if (!selectedUniverse) return;
 
@@ -2175,38 +2274,43 @@ if (deleteUniverseButton) {
 
     // 一覧を更新
     displayUniverses();
-
   });
 }
 
-// ===================================
+// =============
 // 宇宙の詳細画面
-// ===================================
-
+// =============
 function openUniverseDetail(universe) {
+    // 選択した宇宙を記録
+    selectedUniverse = universe;
 
-  // 選択した宇宙を記録
-  selectedUniverse = universe;
+    // 一覧画面を隠す
+    myUniverseScreen.style.display = "none";
 
-  // 一覧画面を隠す
-  myUniverseScreen.style.display = "none";
+    // 宇宙の名前を表示
+    detailUniverseName.textContent =
+        universe.universeName || "Unnamed Universe";
 
-  // 名前を表示
-  detailUniverseName.textContent =
-    universe.universeName || "Unnamed Universe";
+    // 詳細画面を表示
+    universeDetailScreen.style.display = "block";
 
-  // 詳細画面を表示
-  universeDetailScreen.style.display = "block";
-
-  // 宇宙を描画
-  drawSavedUniverse(universe);
+    // 保存した宇宙のアニメーションを開始
+    startSavedUniverseAnimation(universe);
 }
+//詳細画面から一覧へ戻る
+detailBackButton.addEventListener("click",() => {
+    //アニメーションを停止
+    stopSavedUniverseAnimation();
+    //拡大ポップアップも閉じる
+    planetDetailPopup.style.display = "none";
+    universeDetailScreen.style.display = "none";
+    myUniverseScreen.style.display = "block";
+});
 
-// ===================================
+// ================
 // MyUniverseボタン
-// ==================================
+// ================
 myUniverseButton.addEventListener("click", openMyUniverse);
-
 // 一覧からホームに戻る
 universeBackButton.addEventListener("click", () => {
 
@@ -2215,22 +2319,11 @@ universeBackButton.addEventListener("click", () => {
   homeScreen.style.display = "flex";
 
   startHomeSpace();
-
 });
 
-// 詳細画面から一覧に戻る
-detailBackButton.addEventListener("click", () => {
-
-  universeDetailScreen.style.display = "none";
-
-  myUniverseScreen.style.display = "block";
-
-});
-
-// ------------------------------------------
+// ------
 // 初期化
-// ------------------------------------------
-
+// ------
 // ウィンドウサイズが変わったらCanvasを調整する
 window.addEventListener("resize", () => {
   resizeHomeCanvas();
@@ -2241,11 +2334,16 @@ window.addEventListener("resize", () => {
 resizeHomeCanvas();
 startHomeSpace();
 
-// ページを閉じる・再読み込みする前に保存する
+// ========================
+// ページを閉じる前の途中保存
+// ========================
 window.addEventListener("beforeunload", () => {
-  if (elapsedTime > 0 || isRunning) {
+
+  // 完成済みの宇宙はContinueに保存しない
+  if (!isCompletionHandled && (elapsedTime > 0 || isRunning)) {
     saveStudyDraft();
   }
+
 });
 
 // 勉強用Canvasも初期化する

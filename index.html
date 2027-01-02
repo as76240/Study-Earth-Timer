@@ -41,6 +41,43 @@
       My Universe
     </button>
 
+    <!--設定ボタン-->
+    <button id="homeSettinButton" class="setting-icon-button" aria-label="設定">
+      <span class="gear-icon">⚙</span>
+    </button>
+
+    <!--設定ポップアップ-->
+    <div id="homeSettingsPopup" class="popup">
+      <div class="popup-content settings-content">
+        <h2>>設定</h2>
+
+        <!--BGMのオンオフ-->
+        <div class="setting-toggle-row">
+          <span>BGM</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="bgmToggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!--アカウント設定-->
+        <button class="setting-list-button" id="accountSettingsButton">
+          <span>アカウント設定</span>
+        </button>
+
+        <!--使い方-->
+        <button class="settings-list-button" id="homeHowToButton">
+          <span>使い方</span>
+        </button>
+
+        <!--データリセット-->
+        <button class="setting-list-button" id="resetDataButton">
+          <span>データをリセット</span>
+        </button>
+
+      </div>
+    </div>
+
   </main>
 
   <!-- Study選択ポップアップ -->
@@ -63,6 +100,52 @@
 
   <!--勉強画面-->
   <section class="study-screen" id="studyScreen">
+
+    <!--勉強画面の設定ボタン-->
+    <button id="studySettingsButton" class="setting-icon-button" aria-label="設定">
+      <span class="gear-icon">⚙</span>
+    </button>
+
+    <!--勉強画面の設定ポップアップ-->
+    <div id="studySettingsPopup" class="popup">
+      <div class="popup-content settings-content">
+        <h2>設定</h2>
+
+        <!--アニメーションのオンオフ-->
+        <div class="setting-toggle-row">
+          <span>アニメーション</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="animationToggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!--振動のオンオフ-->
+        <div class="setting-toggle row">
+          <span>バイブレーション</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="vibrationToggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!--やり直す-->
+        <button class="settings-list-button" id="resetStudyButton">
+          <span>やり直す</span>
+        </button>
+
+        <!--使い方-->
+        <button class="settings-list-button" id="studyHowToButton">
+          <span>使い方</span>
+        </button>
+        
+        <button id="closeStudySettingsButton">
+          <span>閉じる</span>
+        </button>
+
+      </div>
+    </div>
+
     <!--宇宙の名前を入力する欄-->
     <input
         type = "text"
@@ -146,35 +229,40 @@
     </div>
     </div>
 
+    <!--12時間計測完了ポップアップ-->
+    <div id="completionPopup" class="popup">
+      <div class="popup-content">
+        <h2>計測完了</h2>
+        <p>12時間の計測が完了しました</p>
+        <p>あなたの宇宙が完成しました</p>
+        <!--ホームに戻る-->
+        <button id="completionHomeButton">ホームに戻る</button>
+        <!--完成した宇宙を見るボタン-->
+        <button id="completionViewButton">作成した宇宙を見る</button>
+      </div>
+    </div>
+
   </section>
 
-</body>
-
-<!-- 惑星の拡大表示ポップアップ -->
-<div id="planetDetailPopup" class="popup" style="display: none;">
-    <div class="popup-content planet-detail-content">
-
-      <!-- 拡大した惑星を表示するCanvas -->
-      <canvas
-        id="planetDetailCanvas"
-        width="420"
-        height="320"
-        style="width: 100%; max-width: 420px; height: auto;"
-      ></canvas>
-
-      <!-- 拡大表示を閉じるボタン -->
-      <button id="closePlanetDetailButton" class="mode-button">
-        戻る
-      </button>
-
-    </div>
-</div>
-
-<!-- My Universe画面 -->
-<div id="myUniverseScreen" class="my-universe-screen">
+ <!-- My Universe画面 -->
+ <div id="myUniverseScreen" class="my-universe-screen">
 
   <!-- 画面タイトル -->
   <h1>My Universe</h1>
+
+  <!--ヘルプボタン-->
+  <button id="myUniverseHelpButton" class="settings-icon-button help-icon-button" aria-label="使い方">
+    ?
+  </button>
+
+  <!--使い方ポップアップ-->
+  <dix id="myUniverseHelpPopup" class="popup">
+    <div class="popup-content help-content">
+      <h2>My Universeの使い方</h2>
+      <p>保存した宇宙をクリックすると、宇宙の詳細を確認できます。</p>
+      <p>宇宙の削除は、詳細画面から行えます。</p>
+      <button id="closeMyUniverseHelpButton">閉じる</button>
+    </div>
 
   <!-- 保存した宇宙を表示する場所 -->
   <div id="universeList" class="universe-list">
@@ -185,11 +273,11 @@
     戻る
   </button>
 
-</div>
+ </div>
 
 
-<!-- 宇宙の詳細画面 -->
-<div id="universeDetailScreen" class="universe-detail-screen">
+ <!-- 宇宙の詳細画面 -->
+ <div id="universeDetailScreen" class="universe-detail-screen">
 
   <!-- 選択した宇宙の名前 -->
   <h1 id="detailUniverseName"></h1>
@@ -207,30 +295,28 @@
     戻る
   </button>
 
-</div>
+ </div>
 
-<!-- 惑星の拡大表示ポップアップ -->
-<div id="planetDetailPopup" class="popup" style="display: none;">
-    <div class="popup-content planet-detail-content">
+  <!--============================
+  惑星の拡大表示ポップアップ
+  　 =============================-->
+ <div id="planetDetailPopup" class="popup">
+  <div class="popup-content planet-detail-content">
+    <!--拡大した惑星を表示-->
+    <canvas
+      id="planetDetailCanvas"
+      width="420"
+      height="320">
+    </canvas>
+    <!--ポップアップを閉じる-->
+    <button id="closePlanetDetailButton" class="mode-button">
+      戻る
+    </button>
+  </div>
+ </div>
 
-        <!-- 拡大した惑星を表示するCanvas -->
-        <canvas
-            id="planetDetailCanvas"
-            width="420"
-            height="320"
-            style="width: 100%; max-width: 420px; height: auto;"
-        ></canvas>
-
-        <!-- ポップアップを閉じるボタン -->
-        <button id="closePlanetDetailButton" class="mode-button">
-            戻る
-        </button>
-
-    </div>
-</div>
-
-<!--JavaScriptはすべてのHTMLより後に読み込む-->
-<script src="script.js"></script>
+ <!--JavaScriptはすべてのHTMLより後に読み込む-->
+ <script src="script.js"></script>
 
 </body>
 </html>
